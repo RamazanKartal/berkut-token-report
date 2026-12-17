@@ -1,0 +1,82 @@
+<img src="docs/images/logo.png" width="120" alt="Berkut Vision kartal logosu">
+
+# Berkut Token Report
+
+[English](README.md) · **Türkçe**
+
+Yapay zekâ kodlama araçlarınızın token geçmişini, araçlar sildikten sonra da saklar. **Claude Code**, **OpenAI Codex** ve **Google Antigravity** araçlarının bilgisayarınızda zaten tuttuğu kayıtları okur, sayaçları yerel bir arşive yazar ve çevrimdışı bir panelde gösterir.
+
+Masaüstü uygulamalarındaki, kod düzenleyicilerdeki ve Windows terminalindeki kodlama oturumları her sağlayıcı için birlikte sayılır. ChatGPT, Claude ve Gemini'deki normal sohbetler, bulut oturumları ve WSL içindeki oturumlar sayılmaz.
+
+![Koyu temada genel bakış: toplam token, önbellek oranı, kota çubukları ve günlük kullanım](docs/images/overview-tr-dark.png)
+
+![Aynı sayfa açık temada](docs/images/overview-tr-light.png)
+
+*Görsellerdeki bütün veriler uydurmadır.*
+
+## Kurulum
+
+### Windows 10 ya da 11
+
+PowerShell'i açıp yapıştırın:
+
+```powershell
+irm https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.ps1 | iex
+```
+
+Programın kendisi yönetici izni istemez. [uv](https://docs.astral.sh/uv/) ya da Python 3.14 eksikse winget ile kurmadan önce size sorar; bu sırada Windows, uv'nin gerek duyduğu Microsoft bileşeni için bir kez izin isteyebilir. Sonunda panel açılır; sonraki açılışlarda masaüstündeki **Berkut Token Report** kısayolunu kullanın. Bir de tepsi simgesi var; Windows onu [engelleyebilir](#tepsi-simgesi-açılmazsa), geri kalan her şey onsuz da çalışır. Kurulum iletileri İngilizcedir; program, Türkçe Windows'ta Türkçe açılır.
+
+### macOS (deneysel)
+
+Terminal'i açıp yapıştırın:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.sh | sh
+```
+
+`sudo` kullanmaz. [uv](https://docs.astral.sh/uv/) ya da Python 3.14 eksikse nasıl kuracağını (Homebrew varsa onunla) söyler ve önce size sorar. Sonunda panel açılır. Mac'te simge yoktur; paneli sonra `~/.token-raporu/tokenraporu open` ile açın.
+
+İki betik de kodun o anki hâlini değil, betikte adı yazan belirli bir sürümü kurar. İsterseniz önce betiği okuyun ([install.ps1](install.ps1), [install.sh](install.sh)) ya da [elle kurun](docs/GUIDE.md#install-by-hand) (İngilizce).
+
+### Güncelleme ve kaldırma
+
+- **Güncelleme:** aynı komutu yeniden çalıştırın.
+- **Windows'ta kaldırma:** `& "$HOME\.token-raporu\tokenraporu.cmd" uninstall`. Görevler ve kısayol kalkar, arşiviniz kalır. Arşivi de silmek için `%USERPROFILE%\.token-raporu` klasörünü silin.
+- **macOS'ta kaldırma:** `~/.token-raporu/tokenraporu uninstall`. Arka plan görevi kalkar, arşiviniz kalır. Arşivi de silmek için `~/.token-raporu` klasörünü silin.
+
+> **Beta sürümü.** Windows'ta denendi. macOS desteği deneyseldir: kurulum, token sayımı, panel, Claude ve Codex kotası ve arka plan görevi Apple işlemcili tek bir Mac'te (macOS 27) çalıştı; ama menü çubuğu simgesi yok, ayarlar yalnız komutla değişir ve Claude kotası için `claude` komut satırı aracında ayrıca `/login` gerekir.
+
+## Neler var
+
+- **Kalıcı geçmiş.** Claude Code eski kayıtlarını siler; onlardan alınan sayaçlar arşivinizde kalır.
+- **Üç araç için tek panel.** Gün, model, proje, ajan ve oturuma göre kullanım; dışa aktarma.
+- **Kota.** Her planın 5 saatlik ve haftalık sınırı, sıfırlanma zamanıyla.
+- **Etiketli sayılar.** Her değer doğrulanmış, tahmini ya da belirsiz olarak işaretlenir. Hesaplanamayan değer sıfır gösterilmez.
+- **API liste fiyatı karşılığı.** Abonelik ödemenizden ayrı gösterilir.
+- **Kendi kendine çalışır.** Arka planda 5 dakikada bir sayar, pencere açmaz. Tepsi simgesi isteğe bağlıdır.
+
+## Gizlilik
+
+İstemler, yanıtlar, araç çıktıları ve parolalar saklanmaz; kullanımınız hiçbir yere yüklenmez. Arşivde model adları, proje klasörü adları, dosya yolları ve saatler bulunur; onu özel bir dosya sayın.
+
+Token sayımı yalnız yerel dosyalardan yapılır. **Kota bunun istisnasıdır:** program, oturumunuzun açık olduğu Claude Code ve Codex komut satırı araçlarını yaklaşık 30 dakikada bir çalıştırır, bu araçlar da kendi sunucularına bağlanır. Antigravity sorgusu başlangıçta kapalıdır. Hepsi **Ayarlar** sayfasından açılıp kapatılır.
+
+Yalnız masaüstü uygulamasını kullanıyorsanız ve komut satırı aracı yoksa token yine sayılır, ama kota boş kalabilir. Codex bunun dışındadır: kullandıkça kotasını oturum kayıtlarına da yazar.
+
+## Tepsi simgesi açılmazsa
+
+Simge, imzasız bir dosya içeren Pillow paketini kullanır. Akıllı Uygulama Denetimi ya da kurum ilkesi bu dosyayı engelleyebilir; kurulum o zaman `TEPSİ AÇILMADI` der. Sayım ve panel yine çalışır; masaüstü kısayolunu kullanın.
+
+Başka bir sorunda:
+
+```powershell
+& "$HOME\.token-raporu\tokenraporu.cmd" doctor
+```
+
+macOS'ta: `~/.token-raporu/tokenraporu doctor`
+
+Bütün komutlar, ayarlar ve bilinen sınırlamalar İngilizce belgelerde: [kullanım kılavuzu](docs/GUIDE.md), [sınırlamalar](docs/LIMITATIONS.md).
+
+## Lisans
+
+Kod [MIT](LICENSE) lisanslıdır; Berkut Vision adı ve logosu bu lisansa dahil değildir. Bağımsız bir projedir; Anthropic, OpenAI ya da Google ile bağlantısı yoktur.

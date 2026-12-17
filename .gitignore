@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# local archives and measurements contain personal usage numbers
+.deneme/
+.bench/
+backups/
+tools/bench-results.jsonl
