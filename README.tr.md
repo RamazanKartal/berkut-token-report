@@ -36,7 +36,28 @@ curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/m
 
 `sudo` kullanmaz. [uv](https://docs.astral.sh/uv/) ya da Python 3.14 eksikse nasıl kuracağını (Homebrew varsa onunla) söyler ve önce size sorar. Sonunda panel açılır. Mac'te simge yoktur; paneli sonra `~/.token-raporu/tokenraporu open` ile açın.
 
-İki betik de kodun o anki hâlini değil, betikte adı yazan belirli bir sürümü kurar. İsterseniz önce betiği okuyun ([install.ps1](install.ps1), [install.sh](install.sh)) ya da [elle kurun](docs/GUIDE.md#install-by-hand) (İngilizce).
+İki betik de kodun o anki hâlini değil, betikte adı yazan belirli bir sürümü kurar. İsterseniz [elle de kurabilirsiniz](docs/GUIDE.md#install-by-hand) (İngilizce).
+
+<details>
+<summary><b>Önce indirip okumak isterseniz</b></summary>
+
+Windows, satırları tek tek çalıştırın:
+
+```powershell
+irm https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.ps1 -OutFile berkut-install.ps1
+notepad berkut-install.ps1
+powershell -ExecutionPolicy Bypass -File .\berkut-install.ps1
+```
+
+macOS (metni <kbd>q</kbd> ile kapatın):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.sh -o berkut-install.sh
+less berkut-install.sh
+sh berkut-install.sh
+```
+
+</details>
 
 ### Güncelleme ve kaldırma
 
@@ -60,6 +81,9 @@ curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/m
 İstemler, yanıtlar, araç çıktıları ve parolalar saklanmaz; kullanımınız hiçbir yere yüklenmez. Arşivde model adları, proje klasörü adları, dosya yolları ve saatler bulunur; onu özel bir dosya sayın.
 
 Token sayımı yalnız yerel dosyalardan yapılır. **Kota bunun istisnasıdır:** program, oturumunuzun açık olduğu Claude Code ve Codex komut satırı araçlarını yaklaşık 30 dakikada bir çalıştırır, bu araçlar da kendi sunucularına bağlanır. Antigravity sorgusu başlangıçta kapalıdır. Hepsi **Ayarlar** sayfasından açılıp kapatılır.
+
+- **Claude kotası için Claude Code 2.1.347 ya da daha yenisi gerekir.** 2.1.346 bu bilgiyi vermez. Token sayımı iki durumda da çalışır.
+- **İsteğe bağlı yedek yöntem kotanızdan biraz harcar.** Başlangıçta kapalı olan `claude_quota_model_fallback` ayarını açarsanız, Claude kota sorularını reddettiği sürece en çok 30 dakikada bir ve "Şimdi güncelle" dediğinizde Haiku modeline çok küçük bir istek gönderilir.
 
 Yalnız masaüstü uygulamasını kullanıyorsanız ve komut satırı aracı yoksa token yine sayılır, ama kota boş kalabilir. Codex bunun dışındadır: kullandıkça kotasını oturum kayıtlarına da yazar.
 

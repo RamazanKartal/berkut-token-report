@@ -38,7 +38,28 @@ curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/m
 
 It never uses `sudo`. If [uv](https://docs.astral.sh/uv/) or Python 3.14 is missing, it says how it would install it (with Homebrew if you have it) and asks first. At the end the dashboard opens; there is no icon, so open it later with `~/.token-raporu/tokenraporu open`.
 
-Both scripts install one fixed release, named in the script, not the latest state of the code. You can read them first ([install.ps1](install.ps1), [install.sh](install.sh)), or [install from a clone by hand](docs/GUIDE.md#install-by-hand).
+Both scripts install one fixed release, named in the script, not the latest state of the code. You can also [install from a clone by hand](docs/GUIDE.md#install-by-hand).
+
+<details>
+<summary><b>Download, read, then run</b></summary>
+
+Windows, one line at a time:
+
+```powershell
+irm https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.ps1 -OutFile berkut-install.ps1
+notepad berkut-install.ps1
+powershell -ExecutionPolicy Bypass -File .\berkut-install.ps1
+```
+
+macOS (close the text with <kbd>q</kbd>):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.sh -o berkut-install.sh
+less berkut-install.sh
+sh berkut-install.sh
+```
+
+</details>
 
 ### Update and uninstall
 
@@ -87,6 +108,9 @@ Tokens are counted from local files only. **Quota is the exception:** this progr
 | Claude Code | on | `claude -p /usage` (no model runs) | Anthropic, and Claude Code's usual telemetry services |
 | Codex | on | `codex app-server`, one rate-limit request | OpenAI |
 | Antigravity | off | `agy usage --json` | Google |
+
+- **Claude's quota needs Claude Code 2.1.347 or later.** Version 2.1.346 does not print it. Tokens are counted either way.
+- **An optional fallback uses a little of your quota.** If you switch on `claude_quota_model_fallback` (off by default), one very small request goes to the Haiku model, at most every 30 minutes and when you choose "Update now", while Claude refuses quota questions.
 
 If you use only the desktop app and the command line tool is missing, tokens are still counted, but the quota can stay empty. Codex is the exception: it also writes its quota to its session records when you use it.
 
