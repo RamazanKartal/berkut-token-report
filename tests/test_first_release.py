@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import collector, diagnostics, shadow
 from conftest import Env
 from helpers import claude_line, write_jsonl
-from tokenraporu import collector, diagnostics, shadow
 
 TEMPLATE = Path(collector.__file__).parent / "dashboard" / "template.html"
 

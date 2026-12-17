@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import quotas, shadow, tray
+from berkut_token_report.config import Settings
+from berkut_token_report.dashboard.build import _quota
+from berkut_token_report.storage import db
 from conftest import Env
-from tokenraporu import quotas, shadow, tray
-from tokenraporu.config import Settings
-from tokenraporu.dashboard.build import _quota
-from tokenraporu.storage import db
 
 CARDS = list(tray.QUOTA_NAMES)
 NOW = 1_000_000.0

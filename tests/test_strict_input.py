@@ -15,6 +15,13 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import cli, collector, scheduler, shadow, tray
+from berkut_token_report.config import load_settings
+from berkut_token_report.core.normalization import parse_ts, plausible_ts
+from berkut_token_report.dashboard import build
+from berkut_token_report.models import model_rank
+from berkut_token_report.providers.jsonl import bounded_lines, read_complete_lines
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import (
     CodexSession,
@@ -30,13 +37,6 @@ from helpers import (
     report_payload,
     write_jsonl,
 )
-from tokenraporu import cli, collector, scheduler, shadow, tray
-from tokenraporu.config import load_settings
-from tokenraporu.core.normalization import parse_ts, plausible_ts
-from tokenraporu.dashboard import build
-from tokenraporu.models import model_rank
-from tokenraporu.providers.jsonl import bounded_lines, read_complete_lines
-from tokenraporu.storage import db
 
 DAY = "2026-12-01"
 
@@ -195,10 +195,10 @@ def test_restore_works_over_a_damaged_archive_and_keeps_its_bytes(env: Env, tmp_
     env.paths.db.write_bytes(damaged)
     db.restore(good, env.paths.db)
     assert env.total("claude") == 3
-    kept = list(env.paths.db.parent.glob("*geri-yukleme-oncesi*.db"))
+    kept = list(env.paths.db.parent.glob("*before-restore*.db"))
     assert len(kept) == 1
     assert kept[0].read_bytes() == damaged  # the damaged archive is kept as it was, for inspection
-    assert kept[0].with_name(kept[0].name + ".bozuk.txt").exists()
+    assert kept[0].with_name(kept[0].name + ".damaged.txt").exists()
 
 
 def test_backup_without_an_archive_fails_and_creates_nothing(env: Env, capsys: pytest.CaptureFixture[str]) -> None:
@@ -216,7 +216,7 @@ def test_restore_drops_the_dashboard_cache(env: Env, tmp_path: Path) -> None:
         db.backup(conn, good)
     finally:
         conn.close()
-    cache = env.paths.home / "rapor-onbellek.json"
+    cache = env.paths.home / "report-cache.json"
     assert cache.exists()
     assert cli.main(["restore", str(good)]) == 0
     assert not cache.exists()
@@ -226,10 +226,10 @@ def test_home_option_points_every_command_at_that_archive(
     env: Env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     other = tmp_path / "other-home"
-    monkeypatch.setenv("TOKEN_RAPORU_HOME", str(tmp_path / "wrong-home"))
+    monkeypatch.setenv("BERKUT_TOKEN_REPORT_HOME", str(tmp_path / "wrong-home"))
     write_jsonl(env.claude / "p" / "a.jsonl", [claude_line("m1", "r1", f"{DAY}T10:00:00Z", inp=1, out=2)])
     assert cli.main(["--home", str(other), "collect"]) == collector.EXIT_OK
-    assert (other / "arsiv.db").exists() or any(other.glob("*.db"))
+    assert (other / "archive.db").exists() or any(other.glob("*.db"))
     assert not (tmp_path / "wrong-home").exists()
 
 
@@ -297,7 +297,7 @@ def test_shadow_attaches_a_fresh_archive_whose_path_has_uri_characters(env: Env,
     env.collect()
     folder = tmp_path / "taze #1 %20"  # characters a plain file: URI would misread
     folder.mkdir()
-    fresh = folder / "arsiv.db"
+    fresh = folder / "archive.db"
     conn = db.connect(env.paths.db, readonly=True)
     try:
         db.backup(conn, fresh)
@@ -356,7 +356,7 @@ def test_runtime_install_uses_the_lock_file_with_hashes(monkeypatch: pytest.Monk
     pretend_windows(monkeypatch)  # macOS: test_launchd.py
     monkeypatch.setattr(shutil, "which", lambda name: "uv")
     monkeypatch.setattr(subprocess, "run", record)
-    from tokenraporu.config import Paths
+    from berkut_token_report.config import Paths
 
     scheduler.deploy_runtime(Paths.at(tmp_path))
     joined = [" ".join(c) for c in calls]
@@ -373,7 +373,7 @@ def test_runtime_install_uses_the_lock_file_with_hashes(monkeypatch: pytest.Monk
 def test_long_context_cached_input_has_a_listed_openai_price() -> None:
     # gpt-6-sol above 272K prompt tokens: 300,000 x $4 + 100,000 cached x $0.40 + 1,000 out x $15 = $1.255.
     # The cached rate is listed on the official page so the price is exact, not "~tahmini".
-    from tokenraporu.core import pricing
+    from berkut_token_report.core import pricing
 
     quote = pricing.Catalog.load().quote(
         "codex",

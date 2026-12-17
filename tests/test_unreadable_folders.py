@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import diagnostics, shadow
+from berkut_token_report.collector import EXIT_OK, EXIT_PARTIAL
+from berkut_token_report.providers.antigravity import AntigravityProvider
+from berkut_token_report.providers.claude import ClaudeProvider
+from berkut_token_report.providers.codex import CodexProvider
 from conftest import Env
 from helpers import CodexSession, agy_db, agy_usage, claude_line, write_jsonl
-from tokenraporu import diagnostics, shadow
-from tokenraporu.collector import EXIT_OK, EXIT_PARTIAL
-from tokenraporu.providers.antigravity import AntigravityProvider
-from tokenraporu.providers.claude import ClaudeProvider
-from tokenraporu.providers.codex import CodexProvider
 
 Deny = Callable[[Path], None]
 

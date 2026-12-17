@@ -17,11 +17,11 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import __released__, claude_usage, collector, diagnostics, release, scheduler, shadow, tray
+from berkut_token_report.config import Paths
+from berkut_token_report.providers import antigravity
 from conftest import Env
 from helpers import CodexSession, agy_db, agy_usage, claude_line, write_jsonl
-from tokenraporu import __released__, claude_usage, collector, diagnostics, release, scheduler, shadow, tray
-from tokenraporu.config import Paths
-from tokenraporu.providers import antigravity
 
 
 def stamp(minutes_ago: float) -> str:
@@ -81,14 +81,14 @@ def test_a_mistake_in_the_price_file_is_named_and_stops_nothing(
     env.paths.home.mkdir(parents=True, exist_ok=True)
     env.paths.pricing_override.write_text(text, encoding="utf-8")
     assert env.collect() == collector.EXIT_PARTIAL
-    assert env.paths.report_html.exists() and list(env.paths.backups.glob("arsiv-*.db"))
+    assert env.paths.report_html.exists() and list(env.paths.backups.glob("archive-*.db"))
     built_in = costs(env)
     with contextlib.closing(sqlite3.connect(env.paths.db)) as conn:
-        assert "fiyat-ek.json kullanılmıyor" in conn.execute("SELECT error FROM runs").fetchone()[0]
-    assert "fiyat-ek.json kullanılmıyor" in env.paths.report_data.read_text(encoding="utf-8")
+        assert "prices.json kullanılmıyor" in conn.execute("SELECT error FROM runs").fetchone()[0]
+    assert "prices.json kullanılmıyor" in env.paths.report_data.read_text(encoding="utf-8")
     assert shadow._skipped_only(env.paths.db) == 0  # no record is at fault
     diagnostics.run(env.paths)
-    assert "fiyat-ek.json kullanılmıyor" in capsys.readouterr().out
+    assert "prices.json kullanılmıyor" in capsys.readouterr().out
 
     env.paths.pricing_override.write_text(OWN, encoding="utf-8")  # corrected: used by the next run
     assert env.collect() == collector.EXIT_OK
@@ -272,7 +272,7 @@ def copies(home: Path, *names: str, done: bool = True) -> None:
     for name in names:
         (home / name / "Scripts").mkdir(parents=True)
         if done:
-            (home / name / "TAMAM").touch()
+            (home / name / "READY").touch()
 
 
 def left(home: Path) -> list[str]:
@@ -324,7 +324,7 @@ def test_one_copy_that_cannot_be_removed_does_not_stop_the_others(
 
     monkeypatch.setattr(shutil, "rmtree", held)
     scheduler.remove_old_runtimes(Paths.at(tmp_path), tmp_path / names[4] / "Scripts" / "pythonw.exe")
-    assert left(tmp_path) == [names[0], names[3], names[4]] and not (tmp_path / names[0] / "TAMAM").exists()
+    assert left(tmp_path) == [names[0], names[3], names[4]] and not (tmp_path / names[0] / "READY").exists()
     assert "held" in capsys.readouterr().err
 
 

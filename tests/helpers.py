@@ -12,7 +12,7 @@ from typing import IO, Any
 
 import pytest
 
-from tokenraporu import collector
+from berkut_token_report import collector
 
 
 def pretend_windows(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -248,7 +248,7 @@ def agy_db(
 
 # ---------- Report ----------
 def report_payload(path: Path) -> Any:
-    """The data object inside rapor-veri.js (`window.__TR_DATA__=<json>;window.__TR_UPDATE__...`)."""
+    """The data object inside report-data.js (`window.__TR_DATA__=<json>;window.__TR_UPDATE__...`)."""
     text = path.read_text(encoding="utf-8")
     body = text.split("window.__TR_DATA__=", 1)[1]
     return json.loads(body.split(";window.__TR_UPDATE__", 1)[0])

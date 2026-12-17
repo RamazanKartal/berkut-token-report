@@ -11,8 +11,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from tokenraporu import collector, launchd  # noqa: E402
-from tokenraporu.config import Paths  # noqa: E402
+from berkut_token_report import collector, launchd  # noqa: E402
+from berkut_token_report.config import Paths  # noqa: E402
 
 TOK = "input_tokens+output_tokens+cache_read_tokens+cache_write_5m_tokens+cache_write_1h_tokens+unsplit_tokens"
 
@@ -25,11 +25,11 @@ def isolated_agent_homes(tmp_path: Path) -> Iterator[Path]:
     guard = pytest.MonkeyPatch()
     guard.setattr(Path, "home", classmethod(lambda cls: root))
     for name, value in (
-        ("TOKEN_RAPORU_HOME", root / "data"),
-        ("TOKEN_RAPORU_SOURCE_HOME", root / "sources"),
+        ("BERKUT_TOKEN_REPORT_HOME", root / "data"),
+        ("BERKUT_TOKEN_REPORT_SOURCE_HOME", root / "sources"),
         ("USERPROFILE", root),
         ("HOME", root),
-        ("TOKEN_RAPORU_LANGUAGE", "tr"),  # the texts asserted in most tests; test_language.py tests the rest
+        ("BERKUT_TOKEN_REPORT_LANGUAGE", "tr"),  # the texts asserted in most tests; test_language.py tests the rest
     ):
         guard.setenv(name, str(value))
     # launchd knows one job by its name, wherever its file lies: a test must never reach the real one.
@@ -90,7 +90,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Env]:
     src = tmp_path / "src-home"
     home = tmp_path / "data-home"
     src.mkdir()
-    monkeypatch.setenv("TOKEN_RAPORU_SOURCE_HOME", str(src))
-    monkeypatch.setenv("TOKEN_RAPORU_HOME", str(home))
-    monkeypatch.setenv("TOKEN_RAPORU_BUSY_MS", "300")
+    monkeypatch.setenv("BERKUT_TOKEN_REPORT_SOURCE_HOME", str(src))
+    monkeypatch.setenv("BERKUT_TOKEN_REPORT_HOME", str(home))
+    monkeypatch.setenv("BERKUT_TOKEN_REPORT_BUSY_MS", "300")
     yield Env(src=src, paths=Paths.at(home))

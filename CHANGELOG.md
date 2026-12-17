@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0b3 (2026-12-17)
+
+- Every folder, command, task and file now has an English name, in every language. The data folder is `.berkut-token-report` in your user folder, and the command is `berkut-token-report.cmd` (macOS: `berkut-token-report`).
+- Coming from 1.0.0b1 or 1.0.0b2: run the install command again. It copies your archive, settings, own prices and check results into the new folder, checks the copy, and then removes the old background tasks. The old folder and the backups in it stay; you can delete it once the dashboard shows your history. Old commands go on working until then, if you use the default folder.
+- The scheduled tasks are called `BerkutTokenReport-Collector`, `BerkutTokenReport-Check` and `BerkutTokenReport-Tray`, the variable for another data folder `BERKUT_TOKEN_REPORT_HOME`.
+
 ## 1.0.0b2 (2026-12-17)
 
 - A changed record format no longer looks like no use: when ten or more of the latest Claude Code or Codex replies have no usage that can be read, the dashboard, the tray and `doctor` say so.

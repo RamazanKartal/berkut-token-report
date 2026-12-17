@@ -6,7 +6,7 @@
 #   1. Looks for uv and Python 3.14. If one is missing, it asks before installing it with winget.
 #   2. Downloads the source of one fixed release (the tag in -Archive below) from GitHub into a temporary
 #      folder. Inside a clone it uses the clone.
-#   3. Runs the program's own `install`: a private runtime in %USERPROFILE%\.token-raporu, scheduled tasks
+#   3. Runs the program's own `install`: a private runtime in %USERPROFILE%\.berkut-token-report, scheduled tasks
 #      for this user, a desktop shortcut and the tray icon.
 #   4. Reads your records for the first time, deletes the temporary folder and opens the dashboard.
 #
@@ -15,7 +15,7 @@
 param(
     [switch]$NoTray,   # leave out the tray icon
     [switch]$NoOpen,   # do not open the dashboard at the end
-    [string]$Archive = 'https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b2.zip'
+    [string]$Archive = 'https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b3.zip'
 )
 
 function Install-BerkutTokenReport([bool]$Tray, [bool]$Open, [string]$Archive, [string]$Here) {
@@ -54,8 +54,8 @@ function Install-BerkutTokenReport([bool]$Tray, [bool]$Open, [string]$Archive, [
     if (-not (Test-Python)) { throw 'Python 3.14 was still not found. Close PowerShell, open it again and repeat the command.' }
 
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('berkut-token-report-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-    $data = if ($env:TOKEN_RAPORU_HOME) { $env:TOKEN_RAPORU_HOME } else { Join-Path $env:USERPROFILE '.token-raporu' }
-    $launcher = Join-Path $data 'tokenraporu.cmd'
+    $data = if ($env:BERKUT_TOKEN_REPORT_HOME) { $env:BERKUT_TOKEN_REPORT_HOME } else { Join-Path $env:USERPROFILE '.berkut-token-report' }
+    $launcher = Join-Path $data 'berkut-token-report.cmd'
     $oldEnvironment = $env:UV_PROJECT_ENVIRONMENT
     New-Item -ItemType Directory $temp | Out-Null
     try {
@@ -74,12 +74,12 @@ function Install-BerkutTokenReport([bool]$Tray, [bool]$Open, [string]$Archive, [
         Write-Host 'Installing (about a minute) ...'
         $env:UV_PROJECT_ENVIRONMENT = Join-Path $temp 'venv'   # used for this install only
         $started = Get-Date
-        $arguments = @('run', '--project', $source, '--locked', '--no-dev', '--python', '3.14', 'python', '-m', 'tokenraporu', 'install')
+        $arguments = @('run', '--project', $source, '--locked', '--no-dev', '--python', '3.14', 'python', '-m', 'berkut_token_report', 'install')
         if ($Tray) { $arguments += '--tray' }
         & uv @arguments | Out-Host
         $code = $LASTEXITCODE
         # `install` also ends with 1 when only the tray icon was refused. A finished runtime tells the two apart.
-        $ready = Get-ChildItem -Path (Join-Path $data 'runtime-*\TAMAM') -ErrorAction SilentlyContinue |
+        $ready = Get-ChildItem -Path (Join-Path $data 'runtime-*\READY') -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -ge $started.AddSeconds(-2) }
         if (-not $ready) { throw "The install failed (code $code). The reason is in the lines above." }
     } finally {

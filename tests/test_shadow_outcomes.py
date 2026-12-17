@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import collector, diagnostics, shadow
 from conftest import Env
-from tokenraporu import collector, diagnostics, shadow
 
 
 def _results(env: Env) -> list[dict[str, Any]]:

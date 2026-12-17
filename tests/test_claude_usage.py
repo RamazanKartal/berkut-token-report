@@ -15,12 +15,12 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import claude_usage, local_cli, quotas
+from berkut_token_report.config import ENV_SOURCE_HOME, Settings, load_settings
+from berkut_token_report.dashboard.build import _quota
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import claude_line, write_jsonl
-from tokenraporu import claude_usage, local_cli, quotas
-from tokenraporu.config import ENV_SOURCE_HOME, Settings, load_settings
-from tokenraporu.dashboard.build import _quota
-from tokenraporu.storage import db
 
 ASKED = "2026-12-15T09:06:55.216Z [DEBUG] fetchUtilization: GET /api/oauth/usage (attempt 1)\n"
 ANSWERED = ASKED + "2026-12-15T09:06:57.287Z [DEBUG] fetchUtilization: 200 after 1 attempt(s)\n"

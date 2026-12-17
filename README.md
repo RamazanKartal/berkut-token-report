@@ -36,7 +36,7 @@ Open Terminal and paste:
 curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.sh | sh
 ```
 
-It never uses `sudo`. If [uv](https://docs.astral.sh/uv/) or Python 3.14 is missing, it says how it would install it (with Homebrew if you have it) and asks first. At the end the dashboard opens; there is no icon, so open it later with `~/.token-raporu/tokenraporu open`.
+It never uses `sudo`. If [uv](https://docs.astral.sh/uv/) or Python 3.14 is missing, it says how it would install it (with Homebrew if you have it) and asks first. At the end the dashboard opens; there is no icon, so open it later with `~/.berkut-token-report/berkut-token-report open`.
 
 Both scripts install one fixed release, named in the script, not the latest state of the code. You can also [install from a clone by hand](docs/GUIDE.md#install-by-hand).
 
@@ -65,9 +65,9 @@ sh berkut-install.sh
 
 | | |
 |---|---|
-| **Update** | Run the same command again. |
-| **Uninstall on Windows** | `& "$HOME\.token-raporu\tokenraporu.cmd" uninstall` removes the tasks and the shortcut. Your archive stays; to delete it too, delete the folder `%USERPROFILE%\.token-raporu`. |
-| **Uninstall on macOS** | `~/.token-raporu/tokenraporu uninstall` removes the background job. Your archive stays; to delete it too, delete the folder `~/.token-raporu`. |
+| **Update** | Run the same command again. From 1.0.0b1 or 1.0.0b2 it also [moves to the new folder](docs/GUIDE.md#coming-from-100b1-or-100b2). |
+| **Uninstall on Windows** | `& "$HOME\.berkut-token-report\berkut-token-report.cmd" uninstall` removes the tasks and the shortcut. Your archive stays; to delete it too, delete the folder `%USERPROFILE%\.berkut-token-report`. |
+| **Uninstall on macOS** | `~/.berkut-token-report/berkut-token-report uninstall` removes the background job. Your archive stays; to delete it too, delete the folder `~/.berkut-token-report`. |
 
 > **Beta.** Windows is tested. macOS is experimental: the install, token counting, the dashboard, the Claude and Codex quotas and the background job worked on one Apple silicon Mac (macOS 27), but there is no menu bar icon, settings are changed with a command only, and the Claude quota needs a separate `/login` in the `claude` command line tool.
 
@@ -116,7 +116,7 @@ If you use only the desktop app and the command line tool is missing, tokens are
 
 Switch each one on or off on the **Settings** page. More: [Quota and network use](docs/GUIDE.md#quota-and-network-use), [SECURITY.md](SECURITY.md).
 
-**What it writes to your PC:** the folder `%USERPROFILE%\.token-raporu` (archive, dashboard, settings, backups, program), scheduled tasks named `TokenRaporuV2-…` for your account, and the desktop shortcut.
+**What it writes to your PC:** the folder `%USERPROFILE%\.berkut-token-report` (archive, dashboard, settings, backups, program), scheduled tasks named `BerkutTokenReport-…` for your account, and the desktop shortcut.
 
 ## Windows warnings
 
@@ -130,7 +130,7 @@ More messages and fixes: [Troubleshooting](docs/GUIDE.md#troubleshooting).
 Most things are on the dashboard. The same from PowerShell:
 
 ```powershell
-& "$HOME\.token-raporu\tokenraporu.cmd" doctor
+& "$HOME\.berkut-token-report\berkut-token-report.cmd" doctor
 ```
 
 | Command | Purpose |
@@ -149,7 +149,6 @@ All commands, settings and files: [User guide](docs/GUIDE.md).
 - The totals are not compared with provider billing, so no accuracy percentage is claimed.
 - The tools can change their record formats with any release. `doctor` and the **Data health** page show read errors.
 - Prices can be out of date. The Claude and OpenAI prices were checked on 2026-12-16; a model without a price is shown as unpriced.
-- Some internal names are Turkish: the data folder is `.token-raporu` ("token report") and the settings file is `ayarlar.json`.
 
 The full list: [LIMITATIONS.md](docs/LIMITATIONS.md).
 

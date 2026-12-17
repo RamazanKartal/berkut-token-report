@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from tokenraporu import options, settings_link
-from tokenraporu.config import Paths, SettingsError, load_settings
+from berkut_token_report import options, settings_link
+from berkut_token_report.config import Paths, SettingsError, load_settings
 
 BY_KEY = {option.key: option for option in options.OPTIONS}
 CLAUDE = BY_KEY["subscriptions.claude"]

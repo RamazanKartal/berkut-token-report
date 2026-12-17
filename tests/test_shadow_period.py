@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import shadow
 from conftest import Env
-from tokenraporu import shadow
 
 
 def _result(folder: Path, day: date, suffix: str, passed: bool) -> Path:

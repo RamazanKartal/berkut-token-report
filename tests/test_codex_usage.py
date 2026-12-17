@@ -9,11 +9,11 @@ from typing import Any, Never
 
 import pytest
 
+from berkut_token_report import claude_usage, codex_usage, quotas
+from berkut_token_report.config import ENV_SOURCE_HOME, Settings
+from berkut_token_report.dashboard.build import _quota
 from conftest import Env
 from helpers import CodexSession, write_jsonl
-from tokenraporu import claude_usage, codex_usage, quotas
-from tokenraporu.config import ENV_SOURCE_HOME, Settings
-from tokenraporu.dashboard.build import _quota
 
 # Writes every method it receives to a file, then answers the quota read with `ANSWER`.
 SERVER = """

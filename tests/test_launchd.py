@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import collector, diagnostics, launchd, quotas, scheduler
+from berkut_token_report.config import Paths
 from conftest import Env
-from tokenraporu import collector, diagnostics, launchd, quotas, scheduler
-from tokenraporu.config import Paths
 
 REAL = "\tstate = not running\n\tprogram = /x\n\truns = 2\n\tlast exit code = {0}\n\tcoalition = {{\n\t\tstate = active\n\t}}\n"
 
@@ -239,7 +239,7 @@ def test_uninstall_removes_the_job_and_nothing_else(
     before = env.paths.db.read_bytes()
     assert scheduler.uninstall() == 0
     assert mac.loaded is None and not launchd.plist_path().exists()
-    assert env.paths.db.read_bytes() == before and (env.paths.home / "tokenraporu").exists()
+    assert env.paths.db.read_bytes() == before and (env.paths.home / "berkut-token-report").exists()
     assert "kaldırıldı" in capsys.readouterr().out
     assert not scheduler.unfinished_install(env.paths)  # it must not bring the job back later
     assert launchd.check()[0] == scheduler.NOT_INSTALLED or "kurulu değil" in launchd.check()[0]
@@ -250,7 +250,7 @@ def test_uninstall_removes_the_job_and_nothing_else(
 def test_doctor_names_a_job_that_cannot_run(env: Env, mac: FakeLaunchd) -> None:
     assert "kurulu değil" in launchd.check()[1][0]
     assert install(env) == 0
-    marker = env.paths.home / "runtime-20260101-000001" / "TAMAM"
+    marker = env.paths.home / "runtime-20260101-000001" / "READY"
     marker.unlink()
     assert "kurulu bir kopyayı çalıştırmıyor" in launchd.check()[1][0]
     shutil.rmtree(marker.parent)
@@ -305,9 +305,17 @@ def test_the_launcher_runs_the_runtime_from_anywhere(tmp_path: Path, monkeypatch
     monkeypatch.setattr(sys, "platform", "darwin")
     launchd.write_launcher(paths, python)
     shown = scheduler.command(paths, "restore", "a b.db")
-    assert "/tokenraporu' restore" in shown
+    assert "/berkut_token_report' restore" in shown
     done = subprocess.run(["/bin/sh", "-c", shown], capture_output=True, text=True, cwd="/", check=True)
-    assert done.stdout.splitlines() == ["-I", "-m", "tokenraporu", "--home", str(paths.home), "restore", "a b.db"]
+    assert done.stdout.splitlines() == [
+        "-I",
+        "-m",
+        "berkut_token_report",
+        "--home",
+        str(paths.home),
+        "restore",
+        "a b.db",
+    ]
     python.unlink()
     assert scheduler.LAUNCHER_POSIX not in scheduler.command(paths).split(" -m ")[0]
 
@@ -380,7 +388,7 @@ def test_a_loaded_job_without_its_file_comes_back_too(
     assert install(env) == 1
     assert mac.loaded and "000001" in mac.loaded and launchd.plist_path().exists()
     launchd.plist_path().unlink()
-    (env.paths.home / "runtime-20260101-000001" / "TAMAM").unlink()  # nothing to rebuild it from
+    (env.paths.home / "runtime-20260101-000001" / "READY").unlink()  # nothing to rebuild it from
     assert install(env) == 1 and mac.loaded and "000001" in mac.loaded
     assert "önce `uninstall`" in capsys.readouterr().err
 

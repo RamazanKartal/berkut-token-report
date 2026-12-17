@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import collector, shadow
+from berkut_token_report.core import pricing
+from berkut_token_report.providers.antigravity import AntigravityProvider
 from conftest import TOK, Env
 from helpers import (
     CodexSession,
@@ -20,9 +23,6 @@ from helpers import (
     report_payload,
     write_jsonl,
 )
-from tokenraporu import collector, shadow
-from tokenraporu.core import pricing
-from tokenraporu.providers.antigravity import AntigravityProvider
 
 
 def test_same_size_rewrite_beyond_the_first_64k_is_reread(env: Env) -> None:
@@ -170,10 +170,10 @@ def test_daily_backup_goes_to_the_configured_folder_and_is_rotated(env: Env, tmp
     env.paths.settings.write_text(json.dumps({"backup_dir": str(target), "backup_keep": 2}), encoding="utf-8")
     target.mkdir()
     for day in ("20260101", "20260102", "20260103"):
-        (target / f"arsiv-{day}.db").write_bytes(b"")
+        (target / f"archive-{day}.db").write_bytes(b"")
     assert shadow.run(env.paths) == 0
-    kept = sorted(p.name for p in target.glob("arsiv-*.db"))
-    assert len(kept) == 2 and kept[0] == "arsiv-20260103.db"
+    kept = sorted(p.name for p in target.glob("archive-*.db"))
+    assert len(kept) == 2 and kept[0] == "archive-20260103.db"
     check = sqlite3.connect(target / kept[1])
     assert check.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 1
     check.close()
@@ -271,7 +271,7 @@ def test_incremental_merge_equals_full_scan_on_speed_agent_and_cost(env: Env, tm
     env.collect()
     write_jsonl(env.claude / "p" / "main.jsonl", [main])
     env.collect()
-    from tokenraporu.config import Paths
+    from berkut_token_report.config import Paths
 
     fresh = Paths.at(tmp_path / "fresh")
     collector.run(full=True, paths=fresh)
@@ -358,7 +358,7 @@ def test_crafted_antigravity_file_names_and_views_are_refused(env: Env) -> None:
 
 
 def test_over_long_line_is_skipped_without_reading_it_whole(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
-    from tokenraporu.providers import jsonl
+    from berkut_token_report.providers import jsonl
 
     monkeypatch.setattr(jsonl, "MAX_LINE", 1024)
     path = env.claude / "p" / "a.jsonl"
@@ -377,7 +377,7 @@ import os  # noqa: E402
 import threading  # noqa: E402
 import time as _time  # noqa: E402
 
-from tokenraporu import backups  # noqa: E402
+from berkut_token_report import backups  # noqa: E402
 
 
 def test_genuine_fork_call_equal_to_a_later_parent_call_is_kept(env: Env) -> None:
@@ -482,8 +482,8 @@ def test_collector_takes_the_daily_backup_itself(env: Env, tmp_path: Path) -> No
     env.paths.settings.write_text(json.dumps({"backup_dir": str(target)}), encoding="utf-8")
     write_jsonl(env.claude / "p" / "a.jsonl", [claude_line("m1", "r1", "2026-12-01T10:00:00Z", inp=1, out=2)])
     env.collect()
-    assert len(list(target.glob("arsiv-*.db"))) == 1
-    from tokenraporu.config import load_settings
+    assert len(list(target.glob("archive-*.db"))) == 1
+    from berkut_token_report.config import load_settings
 
     assert not backups.due(env.paths, load_settings(env.paths))
 
@@ -578,4 +578,4 @@ def test_shadow_scan_never_writes_into_the_real_backup_folder(
         patch.setattr(collector, "run", spy)
         shadow.run(env.paths)
     assert calls == [False]
-    assert len(list(target.glob("arsiv-*.db"))) == 1
+    assert len(list(target.glob("archive-*.db"))) == 1

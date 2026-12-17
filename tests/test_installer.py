@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from tokenraporu import __version__, scheduler
-from tokenraporu.dashboard import build
+from berkut_token_report import __version__, scheduler
+from berkut_token_report.dashboard import build
 
 ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / "install.ps1"
@@ -47,7 +47,7 @@ def test_windows_powershell_can_parse_it() -> None:
 
 
 def test_the_logo_is_packaged_and_inside_the_page() -> None:
-    package = resources.files("tokenraporu")
+    package = resources.files("berkut_token_report")
     assert package.joinpath("logo.ico").read_bytes()[:4] == b"\0\0\1\0"
     page = build.page()
     assert "/*LOGO*/" not in page and page.count("data:image/png;base64,") == 2
@@ -93,7 +93,7 @@ class Mac:
 
     def __init__(self, tmp_path: Path) -> None:
         self.home, self.bin, self.temp = tmp_path / "home", tmp_path / "bin", tmp_path / "temp"
-        self.log, self.data = tmp_path / "log", tmp_path / "home" / ".token-raporu"
+        self.log, self.data = tmp_path / "log", tmp_path / "home" / ".berkut-token-report"
         for folder in (self.home, self.bin, self.temp):
             folder.mkdir()
         self.log.touch()
@@ -116,7 +116,7 @@ class Mac:
     def uv(self, *, installs: bool = True, collect: str = "exit 0") -> None:
         made = f"{self.data}/runtime-20260101-000001"
         launcher = f'#!/bin/sh\\necho "launcher $*" >>"{self.log}"\\ncase $1 in collect) {collect} ;; esac\\n'
-        done = f"mkdir -p {made}; touch {made}/TAMAM; printf '{launcher}' >{self.data}/tokenraporu; chmod +x {self.data}/tokenraporu"
+        done = f"mkdir -p {made}; touch {made}/READY; printf '{launcher}' >{self.data}/berkut-token-report; chmod +x {self.data}/berkut-token-report"
         self.program("uv", f"case $1 in run) {done if installs else 'exit 1'} ;; esac")
 
     def run(self, *args: str, answers: str | None = None, as_file: list[str] | None = None) -> tuple[int, str]:
@@ -159,7 +159,7 @@ def test_the_whole_way_with_another_address(tmp_path: Path) -> None:
     mac.uv()
     code, out = mac.run("--archive", mac.archive.as_uri())
     assert code == 0, out
-    assert "--locked --no-dev --python 3.14 python -P -m tokenraporu install" in mac.calls()
+    assert "--locked --no-dev --python 3.14 python -P -m berkut_token_report install" in mac.calls()
     assert mac.calls().endswith("launcher collect\nlauncher open\n")
     assert list(mac.temp.iterdir()) == []
     assert mac.run("--archive", mac.archive.as_uri(), "--no-open")[0] == 0
@@ -171,7 +171,7 @@ def test_a_failed_install_says_so_and_cleans_up(tmp_path: Path) -> None:
     mac = Mac(tmp_path)
     mac.uv(installs=False)
     (mac.data / "runtime-20250101-000000").mkdir(parents=True)
-    (mac.data / "runtime-20250101-000000" / "TAMAM").touch()  # an earlier version is not this install
+    (mac.data / "runtime-20250101-000000" / "READY").touch()  # an earlier version is not this install
     code, out = mac.run("--archive", mac.archive.as_uri())
     assert code == 1 and "Not installed: the install failed (code 1)" in out
     assert "launcher" not in mac.calls() and list(mac.temp.iterdir()) == []
@@ -231,8 +231,8 @@ def test_inside_a_clone_the_clone_is_used(tmp_path: Path, shell: list[str]) -> N
     mac = Mac(tmp_path)
     mac.uv()
     clone = tmp_path / "a clone"
-    (clone / "src" / "tokenraporu").mkdir(parents=True)
-    (clone / "src" / "tokenraporu" / "__init__.py").touch()
+    (clone / "src" / "berkut_token_report").mkdir(parents=True)
+    (clone / "src" / "berkut_token_report" / "__init__.py").touch()
     (clone / "uv.lock").touch()
     script = clone / "install.sh"
     script.write_bytes(mac.script.read_bytes())

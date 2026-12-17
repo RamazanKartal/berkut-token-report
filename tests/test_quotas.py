@@ -8,12 +8,12 @@ from typing import Any, Never
 
 import pytest
 
+from berkut_token_report import quotas, tray
+from berkut_token_report.config import Settings
+from berkut_token_report.dashboard.build import _quota, collect_data, collect_status
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import CodexSession, write_jsonl
-from tokenraporu import quotas, tray
-from tokenraporu.config import Settings
-from tokenraporu.dashboard.build import _quota, collect_data, collect_status
-from tokenraporu.storage import db
 
 
 def agy() -> dict[str, object]:
@@ -613,8 +613,8 @@ def test_status_line_reading_after_a_refusal_wins(env: Env) -> None:
 
 
 def test_claude_refusal_rules_in_the_scanner() -> None:
-    from tokenraporu.models import ScanResult
-    from tokenraporu.providers import claude
+    from berkut_token_report.models import ScanResult
+    from berkut_token_report.providers import claude
 
     result = ScanResult()
     claude._limit_hit(_claude_refusal("2026-12-14T14:00:00Z", "seven_day", 2000.0), result)

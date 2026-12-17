@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import scheduler as sc
+from berkut_token_report.config import Paths
 from helpers import pretend_windows
-from tokenraporu import scheduler as sc
-from tokenraporu.config import Paths
 
 
 @pytest.mark.parametrize("failure", ["shadow", "tray", "shortcut", "start", "interrupt", "ok"])
@@ -16,13 +16,14 @@ def test_upgrade_restores_tasks_and_links(tmp_path: Path, monkeypatch: pytest.Mo
     paths = Paths.at(tmp_path)
     old = tmp_path / "runtime-old"
     old.mkdir()
-    (old / "TAMAM").write_text("old")
+    (old / "READY").write_text("old")
     new = tmp_path / "runtime-new" / "Scripts" / "pythonw.exe"
     new.parent.mkdir(parents=True)
     desktop = tmp_path / sc.SHORTCUT
-    desktop.write_bytes(b"old-link")
+    old_link = f'-m berkut_token_report --home "{tmp_path}" open'.encode("utf-16-le")
+    desktop.write_bytes(old_link)
     startup = tmp_path / sc.STARTUP_SHORTCUT
-    startup.write_bytes(b"old-startup")
+    startup.write_bytes(old_link + b"startup")
     originals = {task: "old-" + task for task in (sc.TASK_COLLECT, sc.TASK_SHADOW, sc.TASK_TRAY)}
     tasks = originals.copy()
     calls: list[list[str]] = []
@@ -37,7 +38,7 @@ def test_upgrade_restores_tasks_and_links(tmp_path: Path, monkeypatch: pytest.Mo
         return True
 
     def link(*args: object, **kwargs: object) -> bool:
-        desktop.write_bytes(b"new")
+        desktop.write_bytes(b"\0\0" + old_link)
         return failure != "shortcut"
 
     def sch(*args: str) -> subprocess.CompletedProcess[str]:
@@ -53,7 +54,7 @@ def test_upgrade_restores_tasks_and_links(tmp_path: Path, monkeypatch: pytest.Mo
     monkeypatch.setattr(sc, "acl_targets", lambda *args: [])
     monkeypatch.setattr(sc, "deploy_runtime", lambda paths: new)
     monkeypatch.setattr(sc, "_folder", lambda name: tmp_path)
-    monkeypatch.setattr(sc, "_task_snapshot", lambda: tasks.copy())
+    monkeypatch.setattr(sc, "_task_snapshot", lambda *_names: tasks.copy())
     monkeypatch.setattr(sc, "_register", register)
     monkeypatch.setattr(sc, "_shortcut", link)
     monkeypatch.setattr(sc, "_schtasks", sch)
@@ -68,21 +69,21 @@ def test_upgrade_restores_tasks_and_links(tmp_path: Path, monkeypatch: pytest.Mo
             sc.install(paths, tray=True, shortcut=True)
     else:
         assert sc.install(paths, tray=True, shortcut=True) == int(failure != "ok")
-    assert (old / "TAMAM").read_text() == "old"
+    assert (old / "READY").read_text() == "old"
     assert not (tmp_path / "install.pending").exists()
     if failure in ("ok", "start"):  # a tray that does not start is reported, but the new collector stays
         assert set(tasks.values()) == {"new"}
         assert len(calls) == 1 and calls[0][-2:] == ["collect", "--full"]
-        assert (new.parent.parent / "TAMAM").exists()
+        assert (new.parent.parent / "READY").exists()
     else:
         assert not calls and tasks == originals
-        assert desktop.read_bytes() == b"old-link"
-        assert startup.read_bytes() == b"old-startup"
-        assert not (new.parent.parent / "TAMAM").exists()
+        assert desktop.read_bytes() == old_link
+        assert startup.read_bytes() == old_link + b"startup"
+        assert not (new.parent.parent / "READY").exists()
 
 
 def test_recovery_retries_after_failed_restore(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sc, "_task_snapshot", lambda: {sc.TASK_COLLECT: "old"})
+    monkeypatch.setattr(sc, "_task_snapshot", lambda *_names: {sc.TASK_COLLECT: "old"})
     sc._snapshot(tmp_path, False, False)
     monkeypatch.setattr(sc, "_register", lambda *args: False)
     with pytest.raises(RuntimeError, match="eksik"):

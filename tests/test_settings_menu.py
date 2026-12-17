@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import claude_usage, cli, codex_usage, collector, options, quotas, tray
+from berkut_token_report.config import Settings, SettingsError, load_settings
 from conftest import Env
-from tokenraporu import claude_usage, cli, codex_usage, collector, options, quotas, tray
-from tokenraporu.config import Settings, SettingsError, load_settings
 
 BY_KEY = {option.key: option for option in options.OPTIONS}
 

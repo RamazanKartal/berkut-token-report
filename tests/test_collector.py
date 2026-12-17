@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import collector
+from berkut_token_report.config import Paths
+from berkut_token_report.storage import db
 from conftest import TOK, Env
 from helpers import CodexSession, agy_db, agy_usage, claude_line, write_jsonl
-from tokenraporu import collector
-from tokenraporu.config import Paths
-from tokenraporu.storage import db
 
 SRC = str(Path(__file__).resolve().parents[1] / "src")
 
@@ -150,7 +150,7 @@ def test_paused_tracking_does_nothing(env: Env) -> None:
 
 def test_one_failing_provider_does_not_stop_the_others(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     seed(env)
-    from tokenraporu.providers import codex
+    from berkut_token_report.providers import codex
 
     def boom(self: object) -> list[Path]:
         raise PermissionError("erisim yok")
@@ -208,8 +208,8 @@ def test_process_killed_mid_write_loses_nothing(env: Env) -> None:
         f"""
         import os, sys
         sys.path.insert(0, {SRC!r})
-        from tokenraporu import collector
-        from tokenraporu.storage import db
+        from berkut_token_report import collector
+        from berkut_token_report.storage import db
         real = db.upsert_events
         def crash(*a, **k):
             real(*a, **k)
@@ -263,7 +263,7 @@ def test_backup_and_restore(env: Env, tmp_path: Path) -> None:
     assert env.total() == SEED_TOTAL + 10
     db.restore(backup, env.paths.db)
     assert env.total() == SEED_TOTAL
-    assert list(env.paths.home.glob("arsiv-geri-yukleme-oncesi-*.db"))  # the replaced archive was kept
+    assert list(env.paths.home.glob("archive-before-restore-*.db"))  # the replaced archive was kept
     env.collect(full=True)  # the source records are still there: a full scan brings the newer row back
     assert env.total() == SEED_TOTAL + 10
 

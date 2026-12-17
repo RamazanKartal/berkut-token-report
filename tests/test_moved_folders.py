@@ -1,4 +1,4 @@
-"""Records in a folder the user moved (CLAUDE_CONFIG_DIR, CODEX_HOME, ayarlar.json), and small display rules."""
+"""Records in a folder the user moved (CLAUDE_CONFIG_DIR, CODEX_HOME, settings.json), and small display rules."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import claude_usage, collector, config, diagnostics, local_cli, quotas
 from conftest import Env
 from helpers import CodexSession, agy_db, agy_usage, claude_line, write_jsonl
-from tokenraporu import claude_usage, collector, config, diagnostics, local_cli, quotas
 
 
 def _set(env: Env, **values: object) -> None:
@@ -34,17 +34,17 @@ def moved(env: Env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
 
 def test_the_tools_own_variables_name_the_folder(moved: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     assert config.tool_dir("claude") == moved.src / ".claude"  # a test source home always wins
-    monkeypatch.delenv("TOKEN_RAPORU_SOURCE_HOME")
+    monkeypatch.delenv("BERKUT_TOKEN_REPORT_SOURCE_HOME")
     assert config.tool_dir("claude") == Path(os.environ["CLAUDE_CONFIG_DIR"])
     assert config.tool_dir("codex") == Path(os.environ["CODEX_HOME"])
 
 
 def test_install_remembers_the_folders_for_the_scheduled_task(moved: Env, monkeypatch: pytest.MonkeyPatch) -> None:
     _set(moved, backup_keep=5)
-    monkeypatch.delenv("TOKEN_RAPORU_SOURCE_HOME")
+    monkeypatch.delenv("BERKUT_TOKEN_REPORT_SOURCE_HOME")
     assert len(config.remember_tool_dirs(moved.paths)) == 2
     assert config.remember_tool_dirs(moved.paths) == []  # already there
-    monkeypatch.setenv("TOKEN_RAPORU_SOURCE_HOME", str(moved.src))
+    monkeypatch.setenv("BERKUT_TOKEN_REPORT_SOURCE_HOME", str(moved.src))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR")
     monkeypatch.delenv("CODEX_HOME")
     moved.collect()

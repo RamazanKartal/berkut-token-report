@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tokenraporu import scheduler
+from berkut_token_report import scheduler
 
 
 def test_powershell_child_does_not_inherit_the_module_path(monkeypatch: pytest.MonkeyPatch) -> None:

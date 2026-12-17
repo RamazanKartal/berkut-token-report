@@ -17,14 +17,14 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import backups, collector, config, diagnostics, scheduler, shadow, tray
+from berkut_token_report.config import load_settings
+from berkut_token_report.dashboard import build
+from berkut_token_report.models import SINGLE_SOURCE, UNCERTAIN, VERIFIED, UsageEvent
+from berkut_token_report.providers import antigravity, jsonl
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import agy_db, agy_usage, claude_line, iteration, pb, pb_ts, write_jsonl
-from tokenraporu import backups, collector, config, diagnostics, scheduler, shadow, tray
-from tokenraporu.config import load_settings
-from tokenraporu.dashboard import build
-from tokenraporu.models import SINGLE_SOURCE, UNCERTAIN, VERIFIED, UsageEvent
-from tokenraporu.providers import antigravity, jsonl
-from tokenraporu.storage import db
 
 DAY = "2026-12-01"
 TS = 1764583200.0  # 2026-12-01 10:00:00 UTC
@@ -36,7 +36,7 @@ OTHER = "S-1-5-21-1-2-3-1002"
 
 
 def test_acl_refuses_any_other_account_with_write_access_and_checks_parent_folders() -> None:
-    home, parent, python = r"C:\Users\me\.token-raporu", r"C:\Users\me", r"C:\Python314"
+    home, parent, python = r"C:\Users\me\.berkut-token-report", r"C:\Users\me", r"C:\Python314"
     masks = {home: scheduler.WRITE_MASK, parent: scheduler.ANCESTOR_MASK, python: scheduler.WRITE_MASK}
     text = "\n".join([
         f"ME|{ME}",
@@ -210,7 +210,7 @@ def test_a_restore_that_fails_while_copying_leaves_the_live_archive_and_its_wal(
     conn = db.connect(good)
     db.migrate(conn)
     conn.close()
-    live = tmp_path / "arsiv.db"
+    live = tmp_path / "archive.db"
     live.write_bytes(b"live archive")
     wal = live.with_name(live.name + "-wal")
     wal.write_bytes(b"uncheckpointed writes")
@@ -220,7 +220,7 @@ def test_a_restore_that_fails_while_copying_leaves_the_live_archive_and_its_wal(
     assert live.read_bytes() == b"live archive"
     assert wal.read_bytes() == b"uncheckpointed writes"  # the old order deleted it before copying
     assert not live.with_name(live.name + ".restore").exists()
-    assert not list(tmp_path.glob("*geri-yukleme-oncesi*"))
+    assert not list(tmp_path.glob("*before-restore*"))
 
 
 # ---------- Claude: a zeroed copy with iterations ----------
@@ -467,7 +467,7 @@ def test_doctor_does_not_call_a_paused_tracker_stale(
     with env.db() as conn:
         conn.execute("UPDATE provider_status SET last_ok=?", (_time.time() - 86400,))
     monkeypatch.setattr(scheduler, "task_states", dict)
-    env.paths.pause_flag.write_text("duraklatildi\n", encoding="utf-8")
+    env.paths.pause_flag.write_text("paused\n", encoding="utf-8")
     diagnostics.run(env.paths)
     assert "dakikadan uzun süredir başarıyla okunmadı" not in capsys.readouterr().out
     env.paths.pause_flag.unlink()
@@ -535,7 +535,7 @@ def test_a_settings_section_that_is_not_an_object_is_reported(env: Env) -> None:
 def test_a_cache_file_of_the_wrong_shape_is_rebuilt(env: Env, damage: str) -> None:
     write_jsonl(env.claude / "p" / "a.jsonl", [claude_line("m1", "r1", f"{DAY}T10:00:00Z", inp=1, out=2)])
     env.collect()
-    cache = env.paths.home / "rapor-onbellek.json"
+    cache = env.paths.home / "report-cache.json"
     cache.write_text(damage, encoding="utf-8")
     assert env.collect(report=True) == collector.EXIT_OK
     assert json.loads(cache.read_text(encoding="utf-8"))["data"]
@@ -543,7 +543,7 @@ def test_a_cache_file_of_the_wrong_shape_is_rebuilt(env: Env, damage: str) -> No
 
 # ---------- A reader holding the target for a moment ----------
 def test_atomic_write_retries_a_sharing_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    target = tmp_path / "rapor-veri.js"
+    target = tmp_path / "report-data.js"
     real, fails = os.replace, {"left": 2}
 
     def flaky(src: Any, dst: Any) -> None:
@@ -608,7 +608,7 @@ def test_every_series_colour_carries_a_readable_label_in_both_themes() -> None:
 # ---------- Command lines ----------
 @pytest.mark.parametrize(
     ("home", "quoted"),
-    [(r"C:\Users\me\.token-raporu", r'"C:\Users\me\.token-raporu"'), ("D:\\", '"D:\\\\"'),
+    [(r"C:\Users\me\.berkut-token-report", r'"C:\Users\me\.berkut-token-report"'), ("D:\\", '"D:\\\\"'),
      (r"C:\a b\c", r'"C:\a b\c"')],
 )  # fmt: skip
 def test_home_is_quoted_so_windows_reads_it_back_whole(home: str, quoted: str) -> None:

@@ -1,6 +1,6 @@
 # User guide
 
-Back to the [README](../README.md). Contents: [Install by hand](#install-by-hand) · [What is installed](#what-is-installed) · [Commands](#commands) · [Settings](#settings) · [Quota and network use](#quota-and-network-use) · [Data files](#data-files) · [Prices](#prices) · [Troubleshooting](#troubleshooting) · [Adding a language](#adding-a-language)
+Back to the [README](../README.md). Contents: [Install by hand](#install-by-hand) · [What is installed](#what-is-installed) · [Coming from 1.0.0b1 or 1.0.0b2](#coming-from-100b1-or-100b2) · [Commands](#commands) · [Settings](#settings) · [Quota and network use](#quota-and-network-use) · [Data files](#data-files) · [Prices](#prices) · [Troubleshooting](#troubleshooting) · [Adding a language](#adding-a-language)
 
 ## Install by hand
 
@@ -18,9 +18,9 @@ winget install --id Git.Git -e
 git clone https://github.com/RamazanKartal/berkut-token-report
 cd berkut-token-report
 uv sync --extra tray
-.venv\Scripts\python.exe -m tokenraporu install --tray
-.venv\Scripts\python.exe -m tokenraporu collect
-.venv\Scripts\python.exe -m tokenraporu open
+.venv\Scripts\python.exe -m berkut_token_report install --tray
+.venv\Scripts\python.exe -m berkut_token_report collect
+.venv\Scripts\python.exe -m berkut_token_report open
 ```
 
 Leave out `--tray` if you do not want the tray icon. To update, run `git pull`, `uv sync --extra tray` and `install --tray` again. Without `winget`, use the installers from [python.org](https://www.python.org/downloads/windows/), [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/download/win).
@@ -45,13 +45,13 @@ Python 3.14 is required because Codex archives are read with its `compression.zs
 
 ### On Windows
 
-`install` builds a private runtime under `%USERPROFILE%\.token-raporu\runtime-<timestamp>` and points the tasks at it, so scheduled code never runs from a folder that other local accounts might be able to write. It then registers three per-user tasks and a desktop shortcut named "Berkut Token Report":
+`install` builds a private runtime under `%USERPROFILE%\.berkut-token-report\runtime-<timestamp>` and points the tasks at it, so scheduled code never runs from a folder that other local accounts might be able to write. It then registers three per-user tasks and a desktop shortcut named "Berkut Token Report":
 
 | Task | When | What |
 |---|---|---|
-| `TokenRaporuV2-Toplayici` | at logon and every 5 minutes | incremental collection, report refresh, daily backup |
-| `TokenRaporuV2-Shadow` | daily at 13:30 (or the next chance) | daily backup + compares the incremental archive with a fresh full scan |
-| `TokenRaporuV2-Tray` | at logon | tray icon (only with `--tray`): today/month usage, provider status, quota, refresh, pause |
+| `BerkutTokenReport-Collector` | at logon and every 5 minutes | incremental collection, report refresh, daily backup |
+| `BerkutTokenReport-Check` | daily at 13:30 (or the next chance) | daily backup + compares the incremental archive with a fresh full scan |
+| `BerkutTokenReport-Tray` | at logon | tray icon (only with `--tray`): today/month usage, provider status, quota, refresh, pause |
 
 A running tray does not block reinstalling. An update removes older `runtime-*` folders, except the one before it and any that a task or a desktop or startup shortcut still uses. A shortcut you made yourself (for example one pinned to the taskbar) is not checked: make it again after an update. If your Claude Code `statusLine` setting runs the script in the data folder, change that setting back before you delete the folder. uv keeps downloaded packages in a cache that your other uv projects share; `uv cache clean` empties it.
 
@@ -59,22 +59,32 @@ A running tray does not block reinstalling. An update removes older `runtime-*` 
 
 | File | What |
 |---|---|
-| `~/.token-raporu/runtime-<timestamp>` | the private runtime: a copy of the program, so the source folder can be deleted |
-| `~/.token-raporu/tokenraporu` | the launcher for every command; it keeps its place when you update |
-| `~/Library/LaunchAgents/com.tokenraporu.collector.plist` | the launchd job: at sign-in and every 5 minutes, incremental collection, report refresh, daily backup |
+| `~/.berkut-token-report/runtime-<timestamp>` | the private runtime: a copy of the program, so the source folder can be deleted |
+| `~/.berkut-token-report/berkut-token-report` | the launcher for every command; it keeps its place when you update |
+| `~/Library/LaunchAgents/com.berkuttokenreport.collector.plist` | the launchd job: at sign-in and every 5 minutes, incremental collection, report refresh, daily backup |
 
-macOS may show a notice about a new background item; it is this job. If you switch it off under **System Settings > General > Login Items & Extensions**, counting stops. An update removes older `runtime-*` folders and keeps the new one and the one before it. `uninstall` removes the job and its file and leaves the folder `~/.token-raporu` with your archive.
+macOS may show a notice about a new background item; it is this job. If you switch it off under **System Settings > General > Login Items & Extensions**, counting stops. An update removes older `runtime-*` folders and keeps the new one and the one before it. `uninstall` removes the job and its file and leaves the folder `~/.berkut-token-report` with your archive.
+
+## Coming from 1.0.0b1 or 1.0.0b2
+
+In 1.0.0b2 and before, the data folder, the tasks and the files had Turkish names. Run the install command again; it does the rest:
+
+1. It copies the archive, the settings, your own prices, the pause state and the check results from `.token-raporu` (1.0.0b2) to `.berkut-token-report`, and checks the copy.
+2. It registers the new background tasks. Only when they are active does it remove the old ones. If a step fails, the old version goes on counting; run the command again.
+3. The old folder stays, with the backups in it. Delete it when the dashboard shows your whole history. Until then an old command still reaches the new program, if both folders are at their default place.
+
+If you had chosen another folder for 1.0.0b2, it is found through its background task, and the data is copied from there. To choose another place for the new folder, set `BERKUT_TOKEN_REPORT_HOME` before you run the command. A backup folder you chose yourself stays in use; the older copies in it keep their names and are no longer cleaned up.
 
 ## Commands
 
 The launcher works from any folder and keeps its place when you update:
 
 ```powershell
-& "$HOME\.token-raporu\tokenraporu.cmd" doctor
+& "$HOME\.berkut-token-report\berkut-token-report.cmd" doctor
 ```
 
 ```bash
-~/.token-raporu/tokenraporu doctor
+~/.berkut-token-report/berkut-token-report doctor
 ```
 
 The **Settings** page of the dashboard lists every command with the full path for your computer, ready to paste.
@@ -99,7 +109,7 @@ Exit codes of `collect`: 0 complete, 1 partial (or, with `--now`, every quota qu
 
 Change them on the **Settings** page of the dashboard, in the tray icon's **Settings** menu or with the `settings` command, for example `settings collect_minutes 10`. No new install is needed; a change takes effect within 5 minutes.
 
-The dashboard is a file and cannot write to disk, so its page needs the tray to be running. macOS has no tray: use the `settings` command there. The tray listens on `127.0.0.1` only, on a port the system picks, and accepts a change only with a random key that is renewed at every start and kept beside the dashboard (`ayar-baglantisi.js`). Nothing but the settings below can be read or changed this way.
+The dashboard is a file and cannot write to disk, so its page needs the tray to be running. macOS has no tray: use the `settings` command there. The tray listens on `127.0.0.1` only, on a port the system picks, and accepts a change only with a random key that is renewed at every start and kept beside the dashboard (`settings-link.js`). Nothing but the settings below can be read or changed this way.
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -113,7 +123,7 @@ The dashboard is a file and cannot write to disk, so its page needs the tray to 
 | `providers.claude`, `providers.codex`, `providers.antigravity`: count this tool (page and command) | `on`, `off` | on |
 | `subscriptions.claude`, `subscriptions.codex`, `subscriptions.antigravity`: monthly subscription (page and command) | `none` or US dollars | 20 |
 
-The subscription amount is only shown, on the **Cost and subscription** page. It does not change token counts, the API-equivalent cost or quota. Until you choose, $20 is assumed for each tool you use and marked "assumed". Changing the amount removes a plan name and start date written in `ayarlar.json`, because they belong to the old amount.
+The subscription amount is only shown, on the **Cost and subscription** page. It does not change token counts, the API-equivalent cost or quota. Until you choose, $20 is assumed for each tool you use and marked "assumed". Changing the amount removes a plan name and start date written in `settings.json`, because they belong to the old amount.
 
 Quota cannot be asked more often than every 30 minutes, because Claude's endpoint then refuses for about an hour. With a slower count the staleness threshold grows by itself.
 
@@ -131,22 +141,22 @@ Claude's usage endpoint allows only a few questions and then refuses them (HTTP 
 
 A query that times out is tried once more by the next collection; after that it waits for the usual interval.
 
-To switch one off, use the **Settings** page or tray menu, or the [`settings` command](#settings), or set `"claude_quota_command": false`, `"codex_quota_command": false` or `"agy_quota_command": false` in `%USERPROFILE%\.token-raporu\ayarlar.json`. Token counting is not affected. Nothing is asked while tracking is paused. The tools' credential files are never read and no account identity is stored.
+To switch one off, use the **Settings** page or tray menu, or the [`settings` command](#settings), or set `"claude_quota_command": false`, `"codex_quota_command": false` or `"agy_quota_command": false` in `%USERPROFILE%\.berkut-token-report\settings.json`. Token counting is not affected. Nothing is asked while tracking is paused. The tools' credential files are never read and no account identity is stored.
 
 ## Data files
 
-Everything lives in `%USERPROFILE%\.token-raporu\`, on macOS in `~/.token-raporu/` (override with `TOKEN_RAPORU_HOME`):
+Everything lives in `%USERPROFILE%\.berkut-token-report\`, on macOS in `~/.berkut-token-report/` (override with `BERKUT_TOKEN_REPORT_HOME`):
 
-- `arsiv.db`: the archive (SQLite, WAL, `synchronous=FULL`)
-- `rapor.html` + `rapor-veri.js`: the static dashboard. An open page re-reads its data every 60 s; this can be paused.
-- `tokenraporu.cmd` (macOS: `tokenraporu`): the launcher that `install` writes
-- `claude_dir`, `codex_dir` in `ayarlar.json`: where Claude Code and Codex keep their records, if you moved them. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are followed too, and `install` stores their values here, because a scheduled task may not see them. If you move a folder later, change the setting as well; `doctor` reports a difference.
-- `ayarlar.json`: settings. Time zone, staleness threshold (default 15 min), subscriptions (shown next to, never mixed with, API-equivalent cost), notifications, providers on/off, quota queries on/off, backup folder (`backup_dir`; put it on another disk, and write each backslash twice: `"D:\\Backup"`) and how many backups to keep.
-- `fiyat-ek.json`: optional price additions or overrides (dated `from`/`to` entries supported). While it has a mistake, the built-in prices are used alone and `doctor` names the mistake
+- `archive.db`: the archive (SQLite, WAL, `synchronous=FULL`)
+- `report.html` + `report-data.js`: the static dashboard. An open page re-reads its data every 60 s; this can be paused.
+- `berkut-token-report.cmd` (macOS: `berkut-token-report`): the launcher that `install` writes
+- `claude_dir`, `codex_dir` in `settings.json`: where Claude Code and Codex keep their records, if you moved them. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are followed too, and `install` stores their values here, because a scheduled task may not see them. If you move a folder later, change the setting as well; `doctor` reports a difference.
+- `settings.json`: settings. Time zone, staleness threshold (default 15 min), subscriptions (shown next to, never mixed with, API-equivalent cost), notifications, providers on/off, quota queries on/off, backup folder (`backup_dir`; put it on another disk, and write each backslash twice: `"D:\\Backup"`) and how many backups to keep.
+- `prices.json`: optional price additions or overrides (dated `from`/`to` entries supported). While it has a mistake, the built-in prices are used alone and `doctor` names the mistake
 
 ## Prices
 
-`src/tokenraporu/pricing/catalog.json` holds list prices with source URL and verification date. Rules:
+`src/berkut_token_report/pricing/catalog.json` holds list prices with source URL and verification date. Rules:
 
 - A model without a price is shown as unpriced, never $0.
 - Tokens of a kind the model has no listed price for leave the request unpriced.
@@ -157,7 +167,7 @@ Everything lives in `%USERPROFILE%\.token-raporu\`, on macOS in `~/.token-raporu
 
 ## Troubleshooting
 
-Run `doctor` first; it lists problems at the end. Details are in `%USERPROFILE%\.token-raporu\logs\collector.log`.
+Run `doctor` first; it lists problems at the end. Details are in `%USERPROFILE%\.berkut-token-report\logs\collector.log`.
 
 | Message | Cause and fix |
 |---|---|
@@ -171,7 +181,7 @@ Run `doctor` first; it lists problems at the end. Details are in `%USERPROFILE%\
 | `Other accounts can write to the code …; nothing was installed` | Other accounts can write to a folder on the path of Python or of the data folder. The message names the folder and what to do: install Python for your own account (winget command above, then delete `.venv` and install again), keep the default data folder, or, for a folder such as `C:\` whose permissions are wider than the Windows default, have the administrator narrow them |
 | `Archive damaged` | The archive is damaged. Nothing is deleted or restored by itself. The message names the newest valid backup and the command that restores it; the damaged file is kept beside the archive. Without a valid backup it says how to start again from the records the tools still have |
 | `An Application Control policy has blocked this file` during `uv sync` | Windows Smart App Control blocks the unsigned Python that uv downloads by itself. Use a Python signed by the Python Software Foundation, put its folder first in `PATH`, and run `uv sync --extra tray` again. Tested with the [`python` package on nuget.org](https://www.nuget.org/packages/python) (a zip file; Python is in its `tools` folder) |
-| `Invalid settings file` | `ayarlar.json` has a mistake at the line and column in the message. Nothing is collected until it is corrected |
+| `Invalid settings file` | `settings.json` has a mistake at the line and column in the message. Nothing is collected until it is corrected |
 | `… folder could not be read` | A record folder cannot be read, so new usage in it is not counted. `doctor` prints its path |
 | `update Claude Code` (Claude quota) | This version of Claude Code does not print the quota windows for `claude -p /usage`. Version 2.1.347 does; 2.1.346 does not. Update Claude Code |
 | `called a model` (Claude quota) | This version of Claude Code called the model when it was asked for the quota. The reading was not stored, and this version is not asked again. It starts again by itself after Claude Code is updated |
@@ -181,4 +191,4 @@ Run `doctor` first; it lists problems at the end. Details are in `%USERPROFILE%\
 
 ## Adding a language
 
-Copy `src/tokenraporu/locales/tr.json` to a file named after the language, for example `de.json`, and translate the values; the keys are the English texts in the code. `name` is what the settings show, `locale` controls dates and numbers, `decimal` and `csv` are the decimal sign and the separator of exported tables. Keep every `{0}`; `[file|files]` may be dropped where the language needs no plural. A missing text is shown in English, and the tests name each one that is missing.
+Copy `src/berkut_token_report/locales/tr.json` to a file named after the language, for example `de.json`, and translate the values; the keys are the English texts in the code. `name` is what the settings show, `locale` controls dates and numbers, `decimal` and `csv` are the decimal sign and the separator of exported tables. Keep every `{0}`; `[file|files]` may be dropped where the language needs no plural. A missing text is shown in English, and the tests name each one that is missing.

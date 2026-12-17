@@ -63,9 +63,9 @@ def main() -> int:
     parser.add_argument("--label", default="")
     args = parser.parse_args()
     env = os.environ.copy()
-    env["TOKEN_RAPORU_HOME"] = args.home
+    env["BERKUT_TOKEN_REPORT_HOME"] = args.home
     env["PYTHONPATH"] = str(ROOT / "src")
-    cmd = [sys.executable, "-m", "tokenraporu", "collect"] + (["--full"] if args.full else [])
+    cmd = [sys.executable, "-m", "berkut_token_report", "collect"] + (["--full"] if args.full else [])
     label = args.label or ("tam tarama" if args.full else "artimli tarama")
     result = {"label": label, "when": time.strftime("%Y-%m-%d %H:%M:%S"), **measure(cmd, env)}
     line = json.dumps(result, ensure_ascii=False)

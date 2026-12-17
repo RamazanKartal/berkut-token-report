@@ -34,7 +34,7 @@ Terminal'i açıp yapıştırın:
 curl -fsSL https://raw.githubusercontent.com/RamazanKartal/berkut-token-report/main/install.sh | sh
 ```
 
-`sudo` kullanmaz. [uv](https://docs.astral.sh/uv/) ya da Python 3.14 eksikse nasıl kuracağını (Homebrew varsa onunla) söyler ve önce size sorar. Sonunda panel açılır. Mac'te simge yoktur; paneli sonra `~/.token-raporu/tokenraporu open` ile açın.
+`sudo` kullanmaz. [uv](https://docs.astral.sh/uv/) ya da Python 3.14 eksikse nasıl kuracağını (Homebrew varsa onunla) söyler ve önce size sorar. Sonunda panel açılır. Mac'te simge yoktur; paneli sonra `~/.berkut-token-report/berkut-token-report open` ile açın.
 
 İki betik de kodun o anki hâlini değil, betikte adı yazan belirli bir sürümü kurar. İsterseniz [elle de kurabilirsiniz](docs/GUIDE.md#install-by-hand) (İngilizce).
 
@@ -61,9 +61,9 @@ sh berkut-install.sh
 
 ### Güncelleme ve kaldırma
 
-- **Güncelleme:** aynı komutu yeniden çalıştırın.
-- **Windows'ta kaldırma:** `& "$HOME\.token-raporu\tokenraporu.cmd" uninstall`. Görevler ve kısayol kalkar, arşiviniz kalır. Arşivi de silmek için `%USERPROFILE%\.token-raporu` klasörünü silin.
-- **macOS'ta kaldırma:** `~/.token-raporu/tokenraporu uninstall`. Arka plan görevi kalkar, arşiviniz kalır. Arşivi de silmek için `~/.token-raporu` klasörünü silin.
+- **Güncelleme:** aynı komutu yeniden çalıştırın. 1.0.0b1 ve 1.0.0b2'den geliyorsanız komut, arşivinizi ve ayarlarınızı yeni `.berkut-token-report` klasörüne kopyalar. Eski klasör silinmez; panel geçmişinizi gösterince kendiniz silebilirsiniz.
+- **Windows'ta kaldırma:** `& "$HOME\.berkut-token-report\berkut-token-report.cmd" uninstall`. Görevler ve kısayol kalkar, arşiviniz kalır. Arşivi de silmek için `%USERPROFILE%\.berkut-token-report` klasörünü silin.
+- **macOS'ta kaldırma:** `~/.berkut-token-report/berkut-token-report uninstall`. Arka plan görevi kalkar, arşiviniz kalır. Arşivi de silmek için `~/.berkut-token-report` klasörünü silin.
 
 > **Beta sürümü.** Windows'ta denendi. macOS desteği deneyseldir: kurulum, token sayımı, panel, Claude ve Codex kotası ve arka plan görevi Apple işlemcili tek bir Mac'te (macOS 27) çalıştı; ama menü çubuğu simgesi yok, ayarlar yalnız komutla değişir ve Claude kotası için `claude` komut satırı aracında ayrıca `/login` gerekir.
 
@@ -94,10 +94,10 @@ Simge, imzasız bir dosya içeren Pillow paketini kullanır. Akıllı Uygulama D
 Başka bir sorunda:
 
 ```powershell
-& "$HOME\.token-raporu\tokenraporu.cmd" doctor
+& "$HOME\.berkut-token-report\berkut-token-report.cmd" doctor
 ```
 
-macOS'ta: `~/.token-raporu/tokenraporu doctor`
+macOS'ta: `~/.berkut-token-report/berkut-token-report doctor`
 
 Bütün komutlar, ayarlar ve bilinen sınırlamalar İngilizce belgelerde: [kullanım kılavuzu](docs/GUIDE.md), [sınırlamalar](docs/LIMITATIONS.md).
 

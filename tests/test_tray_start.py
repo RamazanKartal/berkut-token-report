@@ -11,10 +11,10 @@ from types import ModuleType
 
 import pytest
 
+from berkut_token_report import cli, collector, diagnostics, scheduler, tray
+from berkut_token_report.config import Paths, ensure_home
 from conftest import Env
 from helpers import pretend_windows
-from tokenraporu import cli, collector, diagnostics, scheduler, tray
-from tokenraporu.config import Paths, ensure_home
 
 BLOCKED = 4551  # Smart App Control / App Control policy refused the file
 windows_only = pytest.mark.skipif(sys.platform != "win32", reason="Windows error texts")
@@ -111,7 +111,7 @@ def install(
     monkeypatch.setattr(scheduler, "acl_targets", lambda *args: [])
     monkeypatch.setattr(scheduler, "deploy_runtime", lambda paths: python)
     monkeypatch.setattr(scheduler, "_folder", lambda name: tmp_path)
-    monkeypatch.setattr(scheduler, "_task_snapshot", dict)
+    monkeypatch.setattr(scheduler, "_task_snapshot", lambda *_names: {})
     monkeypatch.setattr(scheduler, "_register", lambda name, xml: True)
     monkeypatch.setattr(scheduler, "_schtasks", schtasks)
     monkeypatch.setattr(scheduler, "task_xml", lambda *args, **kw: "new")
@@ -142,7 +142,7 @@ def test_install_keeps_the_collector_but_does_not_call_a_dead_tray_a_success(
     code, runtime, verbs = install(tmp_path, monkeypatch, problem=problem, state=state, run_code=run_code)
     out = capsys.readouterr()
     assert code == 1
-    assert (runtime / "TAMAM").exists() and not (tmp_path / "install.pending").exists()  # not rolled back
+    assert (runtime / "READY").exists() and not (tmp_path / "install.pending").exists()  # not rolled back
     assert "TEPSİ AÇILMADI" in out.err and expected in out.err and "başlatıldı" not in out.out
     assert ("/Run" in verbs) == (problem is None)
 
@@ -168,7 +168,7 @@ def test_doctor_gives_the_same_explanation(
     runtime = env.paths.home / "runtime-1"
     (runtime / "Scripts").mkdir(parents=True)
     (runtime / "Scripts" / "pythonw.exe").touch()
-    (runtime / "TAMAM").touch()
+    (runtime / "READY").touch()
     monkeypatch.setattr(scheduler, "task_states", lambda: {scheduler.TASK_TRAY: DIED})
     monkeypatch.setattr(scheduler, "tray_problem", lambda python, home: "aynı neden", raising=False)
     assert diagnostics.run(env.paths) == 1

@@ -11,11 +11,11 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import collector, scheduler, shadow
+from berkut_token_report.models import SINGLE_SOURCE, VERIFIED, UsageEvent
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import claude_line, iteration, write_jsonl
-from tokenraporu import collector, scheduler, shadow
-from tokenraporu.models import SINGLE_SOURCE, VERIFIED, UsageEvent
-from tokenraporu.storage import db
 
 TS = 1764583200.0  # 2026-12-01 10:00:00 UTC
 
@@ -115,11 +115,11 @@ def _archive_with_unmerged_wal(tmp_path: Path) -> Path:
     conn.execute("CREATE TABLE t(v INTEGER)")
     conn.execute("INSERT INTO t VALUES (42)")
     conn.commit()
-    live = tmp_path / "arsiv.db"
+    live = tmp_path / "archive.db"
     shutil.copyfile(work, live)
-    shutil.copyfile(work.with_name("work.db-wal"), live.with_name("arsiv.db-wal"))
+    shutil.copyfile(work.with_name("work.db-wal"), live.with_name("archive.db-wal"))
     conn.close()
-    assert live.with_name("arsiv.db-wal").stat().st_size > 0
+    assert live.with_name("archive.db-wal").stat().st_size > 0
     return live
 
 
@@ -262,14 +262,14 @@ def test_a_provider_that_could_not_be_read_still_fails_the_shadow(env: Env) -> N
 
 # ---------- an ACL that was not read back is a refusal, not a pass ----------
 def test_a_folder_missing_from_the_acl_output_is_refused() -> None:
-    home = r"C:\Users\Örnek\.token-raporu"
-    text = "ME|S-1-5-21-1-2-3-1001\n" + r"C:\Users\?rnek\.token-raporu|S-1-5-18|SYSTEM|2032127|Allow|0"
+    home = r"C:\Users\Örnek\.berkut-token-report"
+    text = "ME|S-1-5-21-1-2-3-1001\n" + r"C:\Users\?rnek\.berkut-token-report|S-1-5-18|SYSTEM|2032127|Allow|0"
     with pytest.raises(RuntimeError, match="okunamadı"):
         scheduler.parse_acl(text, {home: scheduler.WRITE_MASK})  # old code: [] (nobody else can write)
 
 
 def test_acl_output_with_a_byte_order_mark_is_read() -> None:
-    home = r"C:\Users\Örnek\.token-raporu"
+    home = r"C:\Users\Örnek\.berkut-token-report"
     text = "\ufeffME|S-1-5-21-1-2-3-1001\n" + home + "|S-1-5-21-1-2-3-1002|PC\\other|2|Allow|0"
     assert scheduler.parse_acl(text, {home: scheduler.WRITE_MASK}) == [home + ": PC\\other"]
 

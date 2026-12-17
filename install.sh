@@ -7,7 +7,7 @@
 #   1. Looks for uv and Python 3.14. If one is missing, it says how it would install it and asks first.
 #   2. Downloads the source of one fixed release (the tag in `archive` below) from GitHub into a temporary
 #      folder. Run as a file inside a clone, it uses the clone.
-#   3. Runs the program's own `install`: a private runtime in ~/.token-raporu and a launchd job for this user.
+#   3. Runs the program's own `install`: a private runtime in ~/.berkut-token-report and a launchd job for this user.
 #   4. Reads your records for the first time, opens the dashboard and deletes the temporary folder.
 #
 # Options (with the command above: ... | sh -s -- --no-open):
@@ -17,7 +17,7 @@
 #
 # Everything is inside functions and starts in the last line, so a download that was cut off runs nothing.
 
-archive='https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b2.tar.gz'
+archive='https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b3.tar.gz'
 temp=''
 script=$0 # inside a function zsh has the name of the function there
 
@@ -96,7 +96,7 @@ find_source() {
         case $script in
         install.sh | */install.sh)
             here=$(CDPATH='' cd -- "$(dirname -- "$script")" && pwd -P) || here=''
-            if [ -f "$here/uv.lock" ] && [ -f "$here/src/tokenraporu/__init__.py" ]; then source=$here; fi
+            if [ -f "$here/uv.lock" ] && [ -f "$here/src/berkut_token_report/__init__.py" ]; then source=$here; fi
             ;;
         esac
     fi
@@ -172,20 +172,20 @@ main() {
     has_python || install_python
 
     find_source
-    data=${TOKEN_RAPORU_HOME:-$HOME/.token-raporu}
+    data=${BERKUT_TOKEN_REPORT_HOME:-$HOME/.berkut-token-report}
     case $data in
     /*) ;;
-    *) die 'TOKEN_RAPORU_HOME must be a full path.' ;;
+    *) die 'BERKUT_TOKEN_REPORT_HOME must be a full path.' ;;
     esac
-    launcher=$data/tokenraporu
+    launcher=$data/berkut-token-report
 
     say 'Installing (about a minute) ...'
     : >"$temp/started"
     UV_PROJECT_ENVIRONMENT=$temp/venv uv run --quiet --project "$source" --locked --no-dev --python 3.14 \
-        python -P -m tokenraporu install </dev/null
+        python -P -m berkut_token_report install </dev/null
     code=$?
     # `install` also ends with an error when only the scan after an update failed. A finished runtime tells the two apart.
-    ready=$(find "$data/" -maxdepth 2 -path '*/runtime-*/TAMAM' -newer "$temp/started" 2>/dev/null)
+    ready=$(find "$data/" -maxdepth 2 -path '*/runtime-*/READY' -newer "$temp/started" 2>/dev/null)
     if [ -z "$ready" ]; then
         if [ -f "$data/install.pending" ]; then
             die "the install failed (code $code), and the earlier version was not put back. Run this command again."
@@ -200,7 +200,7 @@ main() {
     say 'To update, run the same install command again. To remove the background task:'
     say "  '$launcher' uninstall"
     if [ -n "$open" ]; then
-        "$launcher" open </dev/null || say "The dashboard could not be opened. It is this file: $data/rapor.html" >&2
+        "$launcher" open </dev/null || say "The dashboard could not be opened. It is this file: $data/report.html" >&2
     fi
 }
 

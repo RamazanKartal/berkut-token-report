@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import cli, collector, i18n, options, quotas, settings_link, tray
+from berkut_token_report.config import SettingsError, load_settings
 from conftest import Env
-from tokenraporu import cli, collector, i18n, options, quotas, settings_link, tray
-from tokenraporu.config import SettingsError, load_settings
 
 SOURCE = Path(i18n.__file__).parent
 TEMPLATE = SOURCE / "dashboard" / "template.html"

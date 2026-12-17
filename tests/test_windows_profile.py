@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from berkut_token_report import cli, collector, diagnostics, quotas, scheduler, tray
+from berkut_token_report.config import Paths, SettingsError, load_settings
 from conftest import Env
 from helpers import pretend_windows
-from tokenraporu import cli, collector, diagnostics, quotas, scheduler, tray
-from tokenraporu.config import Paths, SettingsError, load_settings
 
 NAME = "Örnek Kişi Łukasz Ωμ"  # no single ANSI or console code page has all of these letters
 NEVER_RUN = "durum Ready; son çalışma -; son sonuç 0x00041303; sonraki -"
@@ -54,7 +54,7 @@ def test_a_shortcut_keeps_its_letters(tmp_path: Path, monkeypatch: pytest.Monkey
     done = subprocess.run(
         ["powershell", "-NoProfile", "-Command", script], capture_output=True, encoding="utf-8", check=True, env=env
     )
-    assert done.stdout.splitlines() == [str(python), f'-m tokenraporu --home "{home}" open', str(home)]
+    assert done.stdout.splitlines() == [str(python), f'-m berkut_token_report --home "{home}" open', str(home)]
 
 
 def test_a_path_outside_the_code_page_does_not_fail_the_collection(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -87,7 +87,7 @@ def test_doctor_knows_a_blocked_tray_before_its_first_run(
     scripts = env.paths.home / "runtime-1" / "Scripts"
     scripts.mkdir(parents=True)
     (scripts / "pythonw.exe").touch()
-    (scripts.parent / "TAMAM").touch()
+    (scripts.parent / "READY").touch()
     monkeypatch.setattr(scheduler, "task_states", lambda: {scheduler.TASK_TRAY: state})
     monkeypatch.setattr(scheduler, "tray_problem", lambda python, home: "Windows engelledi")
     diagnostics.run(env.paths)
@@ -107,7 +107,7 @@ def fake_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Paths
     monkeypatch.setattr(scheduler, "foreign_write_access", lambda targets: [])
     monkeypatch.setattr(scheduler, "deploy_runtime", deploy)
     monkeypatch.setattr(scheduler, "_folder", lambda name: tmp_path)
-    monkeypatch.setattr(scheduler, "_task_snapshot", dict)
+    monkeypatch.setattr(scheduler, "_task_snapshot", lambda *_names: {})
     monkeypatch.setattr(scheduler, "_activate", lambda *args: 1)
     return Paths.at(tmp_path), runtime, built
 
@@ -150,12 +150,12 @@ def test_the_permission_advice_fits_the_folder(tmp_path: Path) -> None:
     home, python = tmp_path / "other" / "data", tmp_path / "python"
     everyone = "Everyone"
     advice = scheduler.acl_advice([f"{python}: {everyone}"], home, python)
-    assert "winget install" in advice and "TOKEN_RAPORU_HOME" not in advice and "icacls" not in advice
+    assert "winget install" in advice and "BERKUT_TOKEN_REPORT_HOME" not in advice and "icacls" not in advice
     advice = scheduler.acl_advice([f"{home}: {everyone}"], home, python)
-    assert "TOKEN_RAPORU_HOME" in advice and "winget" not in advice
+    assert "BERKUT_TOKEN_REPORT_HOME" in advice and "winget" not in advice
     root = Path(Path.home().resolve().anchor)
-    advice = scheduler.acl_advice([f"{root}: {everyone}"], Path.home() / ".token-raporu", python)
-    assert f'icacls "{root}"' in advice and "winget" not in advice and "TOKEN_RAPORU_HOME" not in advice
+    advice = scheduler.acl_advice([f"{root}: {everyone}"], Path.home() / ".berkut-token-report", python)
+    assert f'icacls "{root}"' in advice and "winget" not in advice and "BERKUT_TOKEN_REPORT_HOME" not in advice
 
 
 def test_without_any_backup_the_way_to_start_again_is_shown(env: Env, capsys: pytest.CaptureFixture[str]) -> None:

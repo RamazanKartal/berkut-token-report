@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import claude_usage, cli, codex_usage, collector, diagnostics, launchd, quotas, scheduler, tray
+from berkut_token_report.config import Paths, load_settings
+from berkut_token_report.dashboard import build
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import claude_line, write_jsonl
-from tokenraporu import claude_usage, cli, codex_usage, collector, diagnostics, launchd, quotas, scheduler, tray
-from tokenraporu.config import Paths, load_settings
-from tokenraporu.dashboard import build
-from tokenraporu.storage import db
 
 GARBAGE = b"this is not a database " * 400
 windows_only = pytest.mark.skipif(sys.platform != "win32", reason="needs PowerShell")
@@ -28,7 +28,7 @@ def run(env: Env, *args: str) -> int:
     return cli.main(["--home", str(env.paths.home), *args])
 
 
-def good_backup(env: Env, name: str = "arsiv-20260101.db") -> Path:
+def good_backup(env: Env, name: str = "archive-20260101.db") -> Path:
     env.collect(backup=False)
     with env.db() as conn:
         return db.backup(conn, env.paths.backups / name)
@@ -39,7 +39,7 @@ def test_a_damaged_archive_names_the_file_and_the_way_back(
     env: Env, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture, command: list[str]
 ) -> None:
     good = good_backup(env)
-    newer = env.paths.backups / "arsiv-20260102.db"
+    newer = env.paths.backups / "archive-20260102.db"
     newer.write_bytes(GARBAGE)  # newer, but damaged as well: it must not be recommended
     env.paths.db.write_bytes(GARBAGE)
     capsys.readouterr()
@@ -165,9 +165,9 @@ def test_a_bad_backup_changes_nothing(env: Env, capsys: pytest.CaptureFixture[st
 
 
 def test_the_tray_names_the_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    err = "Arşiv bozuk: arsiv.db\n  Dosya: C:\\work\\arsiv.db\n"
+    err = "Arşiv bozuk: archive.db\n  Dosya: C:\\work\\archive.db\n"
     monkeypatch.setattr(subprocess, "run", lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 2, "", err))
-    assert tray.update_now() == "Güncelleme başarısız (Arşiv bozuk: arsiv.db); ayrıntı Tanılama'da."
+    assert tray.update_now() == "Güncelleme başarısız (Arşiv bozuk: archive.db); ayrıntı Tanılama'da."
 
 
 # --- collect -------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ def test_a_copied_command_runs_in_powershell(tmp_path: Path, monkeypatch: pytest
     home = tmp_path / "Çiğdem O'Şey $x 100%" / "veri"
     env = Env(src=tmp_path / "src", paths=Paths.at(home))
     env.src.mkdir()
-    monkeypatch.setenv("TOKEN_RAPORU_SOURCE_HOME", str(env.src))
+    monkeypatch.setenv("BERKUT_TOKEN_REPORT_SOURCE_HOME", str(env.src))
     env.collect()
     if installed:
         runtime = home / "runtime-20260101-000000"
@@ -286,12 +286,12 @@ def test_a_copied_command_runs_in_powershell(tmp_path: Path, monkeypatch: pytest
         scheduler.write_launcher(env.paths, runtime / "Scripts" / "pythonw.exe")
         env.collect()
     command = page_settings(env)["command"]
-    assert ("runtime-" not in command) and (("tokenraporu.cmd" in command) == installed)
-    monkeypatch.delenv("TOKEN_RAPORU_HOME")  # a user's own window does not have it
+    assert ("runtime-" not in command) and (("berkut-token-report.cmd" in command) == installed)
+    monkeypatch.delenv("BERKUT_TOKEN_REPORT_HOME")  # a user's own window does not have it
     done = powershell(command + " status; exit $LASTEXITCODE", tmp_path)
     assert done.returncode == 0 and '"last_run"' in done.stdout, done.stderr
 
-    backup = home / "backups" / "arsiv-20260101.db"
+    backup = home / "backups" / "archive-20260101.db"
     with env.db() as conn:
         db.backup(conn, backup)
     env.paths.db.write_bytes(GARBAGE)
@@ -316,7 +316,7 @@ def test_a_launcher_to_a_deleted_runtime_is_not_shown(env: Env, monkeypatch: pyt
 def test_every_command_is_listed_on_the_page(env: Env, capsys: pytest.CaptureFixture[str]) -> None:
     env.collect()
     page = env.paths.report_html.read_text(encoding="utf-8")
-    listed = page[page.index("const CMDS") : page.index("TABFN.ayarlar")]
+    listed = page[page.index("const CMDS") : page.index("TABFN.settings")]
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     names = re.search(r"\{([a-z,]+)\}", capsys.readouterr().out)
@@ -325,14 +325,14 @@ def test_every_command_is_listed_on_the_page(env: Env, capsys: pytest.CaptureFix
         assert name == "install" or re.search(rf"\[(?:tr\()?['\"]{name}\b", listed), (
             name
         )  # `install` runs only from the source folder
-    assert "'tokenraporu " not in page  # that short name is not on PATH
+    assert "'berkut-token-report " not in page  # that short name is not on PATH
 
 
 def test_the_cost_tab_repeats_no_quota_percentage(env: Env) -> None:
     env.collect()
     page = env.paths.report_html.read_text(encoding="utf-8")
-    cost_tab = page[page.index("TABFN.maliyet") : page.index("/* ================= 8. Quota")]
-    assert "used_percent" not in cost_tab and "#kota" in cost_tab
+    cost_tab = page[page.index("TABFN.cost") : page.index("/* ================= 8. Quota")]
+    assert "used_percent" not in cost_tab and "#quota" in cost_tab
 
 
 # --- Other systems ----------------------------------------------------------------------------------------
@@ -341,7 +341,7 @@ def test_the_cost_tab_repeats_no_quota_percentage(env: Env) -> None:
 def test_an_unsupported_system_says_that_quota_is_not_asked(
     env: Env, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("TOKEN_RAPORU_SOURCE_HOME")
+    monkeypatch.delenv("BERKUT_TOKEN_REPORT_SOURCE_HOME")
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(collector, "_lock", lambda _handle: None)  # fcntl does not exist on Windows
     monkeypatch.setattr(quotas, "query_agy", lambda *_a: pytest.fail("off by default"))
@@ -349,7 +349,7 @@ def test_an_unsupported_system_says_that_quota_is_not_asked(
     assert "yalnız Windows" in capsys.readouterr().out
     assert page_settings(env)["quota_unasked"] == "platform"
     with env.db() as conn:
-        db.backup(conn, env.paths.backups / "arsiv-20260101.db")
+        db.backup(conn, env.paths.backups / "archive-20260101.db")
     assert diagnostics.run(env.paths) == 0
     out = capsys.readouterr().out
     assert "yalnız Windows" in out and "denetlenemedi" in out and "Sorun bulunmadı" not in out
@@ -358,7 +358,7 @@ def test_an_unsupported_system_says_that_quota_is_not_asked(
 def test_a_mac_asks_for_quota_and_checks_its_job(
     env: Env, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("TOKEN_RAPORU_SOURCE_HOME")
+    monkeypatch.delenv("BERKUT_TOKEN_REPORT_SOURCE_HOME")
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(collector, "_lock", lambda _handle: None)  # fcntl does not exist on Windows
     unused: dict[str, float | None] = {"used_percentage": 0, "resets_at": None}
@@ -370,11 +370,11 @@ def test_a_mac_asks_for_quota_and_checks_its_job(
     assert "kota claude: soruldu" in out and "kota codex: soruldu" in out and "sorulmuyor" not in out
     assert page_settings(env)["quota_unasked"] == "" and page_settings(env)["has_tray"] is False
     with env.db() as conn:
-        db.backup(conn, env.paths.backups / "arsiv-20260101.db")
+        db.backup(conn, env.paths.backups / "archive-20260101.db")
     monkeypatch.setattr(launchd, "check", lambda: ("yüklü", []))
     assert diagnostics.run(env.paths) == 0
     out = capsys.readouterr().out
-    assert "sorulmuyor" not in out and "com.tokenraporu.collector: yüklü" in out and "Sorun bulunmadı" in out
+    assert "sorulmuyor" not in out and "com.berkuttokenreport.collector: yüklü" in out and "Sorun bulunmadı" in out
     monkeypatch.setattr(launchd, "check", lambda: ("yüklü değil", ["görev yok"]))
     assert diagnostics.run(env.paths) == 1
     assert "  - görev yok" in capsys.readouterr().out

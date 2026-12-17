@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import cli, collector, i18n, quotas, tray
+from berkut_token_report.config import Settings, load_settings
+from berkut_token_report.dashboard import build
+from berkut_token_report.storage import db
 from conftest import Env
-from tokenraporu import cli, collector, i18n, quotas, tray
-from tokenraporu.config import Settings, load_settings
-from tokenraporu.dashboard import build
-from tokenraporu.storage import db
 
 
 def agy_answer() -> dict[str, dict[str, Any]]:

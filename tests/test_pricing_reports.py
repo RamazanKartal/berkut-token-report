@@ -7,10 +7,10 @@ import time
 
 import pytest
 
+from berkut_token_report import shadow, tray
+from berkut_token_report.core import pricing
 from conftest import TOK, Env
 from helpers import CodexSession, claude_line, report_payload, write_jsonl
-from tokenraporu import shadow, tray
-from tokenraporu.core import pricing
 
 
 @pytest.fixture
@@ -144,7 +144,7 @@ def test_shadow_passes_on_a_clean_archive_and_catches_a_lost_event(env: Env) -> 
 
 
 def test_tok_constant_matches_model_total() -> None:
-    from tokenraporu.models import UsageEvent
+    from berkut_token_report.models import UsageEvent
 
     event = UsageEvent("claude", "k", 0.0, "m", "s", 1, 2, 3, 4, 5, None, 6)
     assert event.total_tokens == 21
@@ -177,7 +177,7 @@ def test_report_cache_follows_every_kind_of_change(env: Env) -> None:
 
 
 def test_tray_tooltip_shows_version_usage_and_state() -> None:
-    from tokenraporu import __version__
+    from berkut_token_report import __version__
 
     now = time.time()
     status = {

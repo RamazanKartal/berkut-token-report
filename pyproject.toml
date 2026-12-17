@@ -1,6 +1,6 @@
 [project]
 name = "berkut-token-report"
-version = "1.0.0b2"
+version = "1.0.0b3"
 description = "Local, permanent token-usage archive and dashboard for Claude Code, OpenAI Codex and Google Antigravity"
 requires-python = ">=3.14"
 readme = "README.md"
@@ -29,7 +29,7 @@ dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "psutil>=6"]
 build = ["hatchling==1.33.0"]
 
 [project.scripts]
-tokenraporu = "tokenraporu.cli:main"
+berkut-token-report = "berkut_token_report.cli:main"
 
 [build-system]
 requires = ["hatchling==1.33.0"]
@@ -40,7 +40,7 @@ build-backend = "hatchling.build"
 python-downloads = "never"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/tokenraporu"]
+packages = ["src/berkut_token_report"]
 
 [tool.ruff]
 line-length = 120
@@ -55,7 +55,7 @@ ignore = ["E501"]
 [tool.mypy]
 strict = true
 python_version = "3.14"
-files = ["src/tokenraporu", "tests"]
+files = ["src/berkut_token_report", "tests"]
 
 [[tool.mypy.overrides]]
 module = ["pystray", "pystray.*", "PIL", "PIL.*", "psutil", "psutil.*"]

@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from tokenraporu import options, settings_link
-from tokenraporu.config import Paths, load_settings
+from berkut_token_report import options, settings_link
+from berkut_token_report.config import Paths, load_settings
 
 
 @pytest.fixture
@@ -65,8 +65,8 @@ def test_the_page_reads_and_changes_settings(
 @pytest.mark.parametrize(
     "headers",
     [
-        {"X_Token_Raporu": "yanlis"},
-        {"X_Token_Raporu": ""},
+        {"X_Berkut_Token_Report": "yanlis"},
+        {"X_Berkut_Token_Report": ""},
         {"Origin": "https://example.com"},
         {"Host": "example.com"},
     ],
@@ -74,7 +74,7 @@ def test_the_page_reads_and_changes_settings(
 def test_anyone_else_is_refused(link: settings_link.SettingsLink, tmp_path: Path, headers: dict[str, str]) -> None:
     code, answer, _ = ask(link, {"key": "quota_minutes", "value": 60}, **headers)
     assert code == 403 and "settings" not in answer
-    assert not (tmp_path / "ayarlar.json").exists()
+    assert not (tmp_path / "settings.json").exists()
 
 
 def test_a_web_site_gets_no_permission_from_the_browser_check(link: settings_link.SettingsLink) -> None:
@@ -101,7 +101,7 @@ def test_only_the_offered_values_are_written(
     link: settings_link.SettingsLink, tmp_path: Path, changes: list[int], body: Any
 ) -> None:
     assert ask(link, body)[0] == 400
-    assert not (tmp_path / "ayarlar.json").exists() and changes == []
+    assert not (tmp_path / "settings.json").exists() and changes == []
 
 
 def test_a_request_that_is_too_long_is_refused_unread(
@@ -110,14 +110,14 @@ def test_a_request_that_is_too_long_is_refused_unread(
     # Windows may reset a connection that is closed with unread data, before the answer arrives.
     with contextlib.suppress(ConnectionError):
         assert ask(link, " " * 2000)[0] == 400
-    assert not (tmp_path / "ayarlar.json").exists() and changes == []
+    assert not (tmp_path / "settings.json").exists() and changes == []
 
 
 def test_a_broken_settings_file_is_reported_and_kept(link: settings_link.SettingsLink, tmp_path: Path) -> None:
-    (tmp_path / "ayarlar.json").write_text("{bozuk", encoding="utf-8")
+    (tmp_path / "settings.json").write_text("{bozuk", encoding="utf-8")
     code, answer, _ = ask(link, {"key": "quota_minutes", "value": 60})
-    assert code == 409 and "ayarlar.json" in answer["error"]
-    assert (tmp_path / "ayarlar.json").read_text(encoding="utf-8") == "{bozuk"
+    assert code == 409 and "settings.json" in answer["error"]
+    assert (tmp_path / "settings.json").read_text(encoding="utf-8") == "{bozuk"
 
 
 def test_the_address_file_goes_away_with_the_tray(tmp_path: Path) -> None:

@@ -16,14 +16,14 @@ from typing import Any
 
 import pytest
 
+from berkut_token_report import collector, shadow
+from berkut_token_report.config import Paths
+from berkut_token_report.core.normalization import opaque
+from berkut_token_report.models import MERGE_MAX, MERGE_STRICT, VERIFIED, UsageEvent
+from berkut_token_report.providers.claude import ClaudeProvider
+from berkut_token_report.storage import db
 from conftest import Env
 from helpers import claude_line, iteration, write_jsonl
-from tokenraporu import collector, shadow
-from tokenraporu.config import Paths
-from tokenraporu.core.normalization import opaque
-from tokenraporu.models import MERGE_MAX, MERGE_STRICT, VERIFIED, UsageEvent
-from tokenraporu.providers.claude import ClaudeProvider
-from tokenraporu.storage import db
 
 T1, T2, T3 = "2026-12-01T10:00:00.000Z", "2026-12-01T10:05:00.000Z", "2026-12-01T11:00:00.000Z"
 
