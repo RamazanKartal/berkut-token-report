@@ -143,6 +143,14 @@ uv run mypy
 
 Bug reports and pull requests are welcome. Do not paste real transcripts or your archive into an issue. Report a security problem [privately](SECURITY.md#reporting-a-vulnerability).
 
+## Use at your own risk
+
+- The program is free and comes **as is, without any warranty**. The [license](LICENSE) also excludes liability for damages.
+- It is a beta. Read the code, or try it on a test computer first, and decide yourself whether it suits you. On a work computer, ask whether you may install it.
+- Token counts, quotas and costs are for your own information. Do not use them for billing, accounting or a claim against a provider; the provider's own figures are the ones that count.
+- The quota queries run the command line tools with your own accounts. Following the terms of those providers is up to you; you can switch the queries off.
+- Keep your own backups of anything you cannot lose.
+
 ## License
 
-[MIT](LICENSE) for the code. The Berkut Vision name and logo are not part of that license. An independent project, not affiliated with Anthropic, OpenAI or Google.
+[MIT](LICENSE) for the code. The Berkut Vision name and logo are not part of that license. An independent project, not affiliated with or endorsed by Anthropic, OpenAI or Google; product names belong to their owners.

@@ -77,6 +77,14 @@ macOS'ta: `~/.token-raporu/tokenraporu doctor`
 
 Bütün komutlar, ayarlar ve bilinen sınırlamalar İngilizce belgelerde: [kullanım kılavuzu](docs/GUIDE.md), [sınırlamalar](docs/LIMITATIONS.md).
 
+## Sorumluluk size aittir
+
+- Program ücretsizdir ve **olduğu gibi, hiçbir garanti verilmeden** sunulur. [Lisans](LICENSE) zararlardan doğan sorumluluğu da kabul etmez.
+- Bu bir beta sürümüdür. Önce kodu inceleyin ya da bir deneme bilgisayarında deneyin; size uygun olup olmadığına kendiniz karar verin. İş bilgisayarına kurmadan önce izin alın.
+- Token, kota ve maliyet değerleri yalnız bilgi içindir. Faturalama, muhasebe ya da sağlayıcıya itiraz için kullanmayın; geçerli olan, sağlayıcının kendi kayıtlarıdır.
+- Kota sorguları komut satırı araçlarını sizin hesaplarınızla çalıştırır. Sağlayıcıların koşullarına uymak size aittir; sorguları kapatabilirsiniz.
+- Kaybetmek istemediğiniz verilerin yedeğini kendiniz alın.
+
 ## Lisans
 
-Kod [MIT](LICENSE) lisanslıdır; Berkut Vision adı ve logosu bu lisansa dahil değildir. Bağımsız bir projedir; Anthropic, OpenAI ya da Google ile bağlantısı yoktur.
+Kod [MIT](LICENSE) lisanslıdır; Berkut Vision adı ve logosu bu lisansa dahil değildir. Bağımsız bir projedir; Anthropic, OpenAI ya da Google ile bağlantısı yoktur ve onlar tarafından desteklenmez; ürün adları sahiplerine aittir.
