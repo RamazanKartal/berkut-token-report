@@ -281,6 +281,7 @@ def install(paths: Paths, *, tray: bool) -> int:
             print(tr("{0}: installed", LAUNCHD_LABEL))
             print(tr("Runtime: {0}", python.parent.parent))
             scheduler.refresh_files(paths, python)
+            scheduler.remove_old_runtimes(paths, python)
             if tray:
                 print(tr("WARNING: --tray is not supported on macOS; no tray icon was installed."))
             if not had_archive:

@@ -9,8 +9,9 @@ import sys
 import time
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 
-from tokenraporu import SCHEMA_VERSION, __version__, collector, launchd, quotas, scheduler, shadow
+from tokenraporu import SCHEMA_VERSION, __version__, collector, launchd, quotas, release, scheduler, shadow
 from tokenraporu.config import (
     TOOL_DIRS,
     Paths,
@@ -117,6 +118,8 @@ def _check_archive(paths: Paths, settings: Settings, paused: bool, problems: lis
             "SELECT COUNT(*) FROM events WHERE price_ver IS NOT ?", (catalog.version,)
         ).fetchone()[0]
         print(tr("Price catalog: {0} ({1}), records to price again: {2}", catalog.label, catalog.version, stale_prices))
+        if catalog.problem:
+            problems.append(catalog.problem)
         quota_errors = conn.execute(
             "SELECT substr(key,13), value FROM meta WHERE key LIKE 'quota_error:%' AND value!=''"
         ).fetchall()
@@ -135,6 +138,17 @@ def _check_archive(paths: Paths, settings: Settings, paused: bool, problems: lis
         conn.close()
 
 
+def _same_disk(one: Path, other: Path) -> bool:
+    if sys.platform == "win32":
+        return one.resolve().drive == other.resolve().drive
+    # There are no drive letters: each mounted disk has a device number. A folder that does not exist yet
+    # will be made on the disk of the nearest one that does.
+    devices = [
+        next(p for p in (path, *path.parents) if p.exists()).stat().st_dev for path in map(Path.resolve, (one, other))
+    ]
+    return devices[0] == devices[1]
+
+
 def run(paths: Paths) -> int:
     problems: list[str] = []
     unchecked: list[str] = []
@@ -147,6 +161,9 @@ def run(paths: Paths) -> int:
             sys.platform,
         )
     )
+    age = release.age_days()
+    if age is not None and age >= release.OLD_AFTER_DAYS:
+        print(tr("Version      : {0} days old; look for a newer one: {1}", age, release.PAGE))
     print(tr("Data folder  : {0}", paths.home))
     print(tr("Source root  : {0}", source_home()))
     try:
@@ -229,7 +246,7 @@ def run(paths: Paths) -> int:
     else:
         print(tr("Last backup  : NONE ({0})", settings.backup_dir(paths)))
         problems.append(tr("the archive has no backup at all; to make one:\n{0}", scheduler.command(paths, "backup")))
-    if settings.backup_dir(paths).resolve().drive == paths.db.resolve().drive:
+    if _same_disk(settings.backup_dir(paths), paths.home):
         print(
             tr(
                 "              warning: the backup is on the same disk as the archive; it does not protect against disk loss"

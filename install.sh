@@ -17,7 +17,7 @@
 #
 # Everything is inside functions and starts in the last line, so a download that was cut off runs nothing.
 
-archive='https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b1.tar.gz'
+archive='https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b2.tar.gz'
 temp=''
 script=$0 # inside a function zsh has the name of the function there
 

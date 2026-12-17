@@ -144,6 +144,12 @@ class CodexProvider:
         if cursor and (cursor.get("state") or {}).get("v") != STATE_VERSION:
             cursor = None
         plan: JsonlPlan | None = None
+        result = ScanResult()
+
+        def broken_tail(raw: bytes) -> None:
+            if b'"token_count"' in raw or b'"token_usage_record"' in raw:  # another line holds no usage to lose
+                result.stats["broken_tail"] += 1
+
         if compressed:
             file_id, size, mtime_ns = file_identity(path)
             if cursor and not full and cursor.get("size") == size and cursor.get("mtime_ns") == mtime_ns:
@@ -155,10 +161,9 @@ class CodexProvider:
             plan = plan_scan(path, cursor, full)
             if plan is None:
                 return None
-            lines = read_complete_lines(path, plan.start, final=is_final(plan))
+            lines = read_complete_lines(path, plan.start, final=is_final(plan), on_broken_tail=broken_tail)
             state = {} if plan.reset else dict((cursor or {}).get("state") or {})
             reason = plan.reason
-        result = ScanResult()
         result.stats[f"scan:{reason}"] += 1
         parser = _Rollout(state, result, path.name.removesuffix(".zst"))
         offset = plan.start if plan is not None else 0
@@ -212,12 +217,13 @@ class _Rollout:
             return
         if not raw.strip():
             return
-        if state["t0"] is not None and not any(token in raw for token in _WANTED):
+        wanted = state["t0"] is None or any(token in raw for token in _WANTED)
+        if not wanted and b'"assistant"' not in raw:
             return
         try:
             entry = json.loads(raw)
         except ValueError:
-            self.result.stats["bad_lines"] += 1
+            self.result.stats["bad_lines"] += wanted
             return
         if not isinstance(entry, dict):
             return
@@ -233,6 +239,9 @@ class _Rollout:
         kind = entry.get("type")
         if kind == "session_meta" and state["meta"] is None:
             self._meta(payload)
+        elif kind == "response_item" and payload.get("role") == "assistant":
+            if ts is not None:  # cleared by the usage that follows it (collector._unread_replies)
+                self.result.extra.setdefault("unread", []).append(ts)
         elif kind == "turn_context":
             self.settle()
             if isinstance(payload.get("model"), str):
@@ -269,6 +278,8 @@ class _Rollout:
                 key = opaque(NAME, "response", *map(str, identity))
                 state["record"] = {"usage": usage, "model": model, "ts": ts, "key": key, "reasoning": known}
         elif kind == "event_msg" and payload.get("type") == "token_count":
+            if "info" in payload and payload["info"] is None:
+                self.result.extra.pop("unread", None)  # the server reported no usage: known, not a new format
             if ts is None:
                 self.result.stats["bad_lines"] += 1  # usage without a usable time is counted, never placed
                 return

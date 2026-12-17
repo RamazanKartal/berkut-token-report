@@ -99,6 +99,22 @@ def _limit_hit(entry: dict[str, Any], result: ScanResult) -> None:
         hits[window] = {"ts": ts, "resets_at": float(reset)}
 
 
+def _readable(usage: Any) -> bool:
+    """Whether this is a usage block as this version knows it, whatever its counters say."""
+    return isinstance(usage, dict) and any(key in usage for key in ("input_tokens", "output_tokens", "iterations"))
+
+
+def _note_unread(entry: dict[str, Any], message: dict[str, Any], unread: dict[str, float]) -> None:
+    """Remember a reply whose usage cannot be read (collector._unread_replies decides what that means)."""
+    if "assistant" not in (entry.get("type"), message.get("role")) or message.get("model") == "<synthetic>":
+        return
+    try:
+        ts = parse_ts(entry["timestamp"])
+    except KeyError, TypeError, ValueError:
+        return
+    unread[_text(message.get("id")) or f"line {len(unread)}"] = ts
+
+
 class ClaudeProvider:
     name = NAME
 
@@ -122,25 +138,36 @@ class ClaudeProvider:
         events: dict[str, UsageEvent] = {}
         in_subagent_dir = "subagents" in path.parts
         offset = plan.start
-        for raw, offset in read_complete_lines(path, plan.start, final=is_final(plan)):  # noqa: B007
+        unread: dict[str, float] = {}  # replies without usage, one entry for all lines of a reply
+
+        def broken_tail(raw: bytes) -> None:
+            if b'"assistant"' in raw or b'"usage"' in raw:  # another line holds no usage to lose
+                result.stats["broken_tail"] += 1
+
+        for raw, offset in read_complete_lines(  # noqa: B007
+            path, plan.start, final=is_final(plan), on_broken_tail=broken_tail
+        ):
             if raw is None:
                 result.stats["oversized_lines"] += 1
                 continue
             limit_line = b'"quotaLimits"' in raw
-            if b'"usage"' not in raw and not limit_line:
+            expected = b'"usage"' in raw or limit_line
+            if not expected and b'"assistant"' not in raw:
                 continue
             try:
                 entry = json.loads(raw)
             except ValueError:
-                result.stats["bad_lines"] += 1
+                result.stats["bad_lines"] += expected
                 continue
             if limit_line and isinstance(entry, dict):
                 _limit_hit(entry, result)
             message = entry.get("message") if isinstance(entry, dict) else None
-            if not isinstance(message, dict) or entry.get("type") != "assistant":
+            if not isinstance(message, dict):
                 continue
             usage = message.get("usage")
-            if not isinstance(usage, dict):
+            if not _readable(usage):
+                _note_unread(entry, message, unread)
+            if entry.get("type") != "assistant" or not isinstance(usage, dict):
                 continue
             model = message.get("model")
             if model == "<synthetic>":
@@ -168,6 +195,7 @@ class ClaudeProvider:
                     merge_max_into(known, event)
         result.events = list(events.values())
         result.stats["records"] += len(events)
+        result.extra["unread"] = list(unread.values())
         result.cursor = finish_cursor(path, plan, offset, {})
         return result
 

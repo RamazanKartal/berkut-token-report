@@ -86,7 +86,7 @@ def tooltip(status: dict[str, Any] | None, paused: bool) -> str:
         )
         item = latest.get(key) or {}
         used, stale = quota_state(status, name, key)
-        if quota_off(status, name):
+        if quota_unasked(status, name):
             rows.append(tr("— {0} off", label))
         elif item.get("window_minutes") in (None, 10080) and window_full(status, name, key):
             rows.append(
@@ -125,6 +125,17 @@ def quota_off(status: dict[str, Any], name: str) -> bool:
     if name.removesuffix("_3p") in disabled(status):
         return True
     return name.startswith("antigravity") and status.get("agy_quota_command") is False
+
+
+def quota_unasked(status: dict[str, Any], name: str) -> bool:
+    """Off, or (Claude, Codex) the query is switched off and no current reading came another way: Codex also
+    writes its quota into its records, Claude into its status line."""
+    if quota_off(status, name):
+        return True
+    if status.get(f"{name}_quota_command") is not False:
+        return False
+    readings = (quota_state(status, name, key) for key in ("primary", "secondary"))
+    return all(used is None or stale for used, stale in readings)
 
 
 def quota_state(status: dict[str, Any], provider: str, key: str) -> tuple[float | None, bool]:
@@ -230,7 +241,7 @@ def summary_groups(status: dict[str, Any] | None, paused: bool) -> TraySummary:
         )
     quota_rows = []
     for name, label in QUOTA_NAMES.items():
-        if quota_off(status, name):
+        if quota_unasked(status, name):
             continue
         windows = []
         for key in ("primary", "secondary"):

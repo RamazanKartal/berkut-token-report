@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from importlib import resources
@@ -36,22 +37,64 @@ class Catalog:
         blob = json.dumps(self.entries, sort_keys=True).encode("utf-8")
         self.version = hashlib.sha256(blob).hexdigest()[:12]
         self.label = documents[0].get("version", "") if documents else ""
+        self.problem: str | None = None  # why the user's own price file is not used
 
     @staticmethod
     def _check(entry: dict[str, Any]) -> None:
+        """Everything `find` and `quote` rely on, so a mistake shows here and not in the middle of a run."""
         for key in ("id", "provider", "input", "output"):
             if key not in entry:
                 raise ValueError(tr("price entry without '{0}': {1}", key, entry.get("id", entry)))
         if not entry.get("models") and not entry.get("prefixes"):
             raise ValueError(tr("price entry without a model pattern: {0}", entry["id"]))
 
+        def wrong(key: str) -> ValueError:
+            return ValueError(tr("price entry {0}: the value of {1} cannot be used", entry["id"], key))
+
+        for key in ("id", "provider"):
+            if not isinstance(entry[key], str):
+                raise wrong(key)
+        for key in ("models", "prefixes"):
+            names = entry.get(key) or []
+            if not isinstance(names, list) or not all(isinstance(name, str) and name for name in names):
+                raise wrong(key)
+        for key in ("from", "to"):
+            if entry.get(key) and not (isinstance(entry[key], str) and re.fullmatch(r"\d{4}-\d\d-\d\d", entry[key])):
+                raise wrong(key)
+        needed = {"": ("input", "output"), "long": ("over_prompt_tokens", "input"), "fast": ("input", "output")}
+        for name, required in needed.items():
+            tier = entry.get(name) if name else entry
+            if name and not tier:
+                continue
+            if not isinstance(tier, dict):
+                raise wrong(name)
+            for key in (*RATE_KEYS, "over_prompt_tokens"):
+                value = tier.get(key)
+                if value is None and key not in required:
+                    continue
+                # The comparison also refuses NaN, and a number too large for a float before it is one.
+                number = isinstance(value, int | float) and not isinstance(value, bool) and 0 <= value <= 1e12
+                # The other tiers are scaled by the ratio to the normal price, which must not be zero.
+                if not number or (name and not (entry["input"] and entry["output"])):
+                    raise wrong(f"{name}.{key}" if name else key)
+
     @classmethod
     def load(cls, override: Path | None = None) -> Catalog:
+        """The built-in prices and the user's own file. A mistake in that file must not stop the counting:
+        the built-in prices are used alone and `problem` says why."""
         text = resources.files("tokenraporu.pricing").joinpath("catalog.json").read_text(encoding="utf-8")
-        documents = [json.loads(text)]
-        if override is not None and override.exists():
-            documents.append(json.loads(override.read_text(encoding="utf-8")))
-        return cls(documents)
+        built_in = json.loads(text)
+        if override is None or not override.exists():
+            return cls([built_in])
+        try:
+            # utf-8-sig: some editors put a byte order mark at the start of the file.
+            return cls([built_in, json.loads(override.read_text(encoding="utf-8-sig"))])
+        except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+            catalog = cls([built_in])
+            catalog.problem = tr(
+                "{0} is not used, the built-in prices apply until it is corrected: {1}", override.name, exc
+            )
+            return catalog
 
     def find(self, provider: str, model: str, day: str) -> dict[str, Any] | None:
         """The last matching entry wins, so an override file can replace a built-in price."""

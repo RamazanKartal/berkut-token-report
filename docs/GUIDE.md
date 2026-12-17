@@ -53,7 +53,7 @@ Python 3.14 is required because Codex archives are read with its `compression.zs
 | `TokenRaporuV2-Shadow` | daily at 13:30 (or the next chance) | daily backup + compares the incremental archive with a fresh full scan |
 | `TokenRaporuV2-Tray` | at logon | tray icon (only with `--tray`): today/month usage, provider status, quota, refresh, pause |
 
-A running tray does not block reinstalling. Older `runtime-*` folders are left in place after an update and can be deleted by hand. If your Claude Code `statusLine` setting runs the script in the data folder, change that setting back before you delete the folder. uv keeps downloaded packages in a cache that your other uv projects share; `uv cache clean` empties it.
+A running tray does not block reinstalling. An update removes older `runtime-*` folders, except the one before it and any that a task or a desktop or startup shortcut still uses. A shortcut you made yourself (for example one pinned to the taskbar) is not checked: make it again after an update. If your Claude Code `statusLine` setting runs the script in the data folder, change that setting back before you delete the folder. uv keeps downloaded packages in a cache that your other uv projects share; `uv cache clean` empties it.
 
 ### On macOS
 
@@ -63,7 +63,7 @@ A running tray does not block reinstalling. Older `runtime-*` folders are left i
 | `~/.token-raporu/tokenraporu` | the launcher for every command; it keeps its place when you update |
 | `~/Library/LaunchAgents/com.tokenraporu.collector.plist` | the launchd job: at sign-in and every 5 minutes, incremental collection, report refresh, daily backup |
 
-macOS may show a notice about a new background item; it is this job. If you switch it off under **System Settings > General > Login Items & Extensions**, counting stops. Older `runtime-*` folders can be deleted by hand, but not the newest one, which the job and the launcher use. `uninstall` removes the job and its file and leaves the folder `~/.token-raporu` with your archive.
+macOS may show a notice about a new background item; it is this job. If you switch it off under **System Settings > General > Login Items & Extensions**, counting stops. An update removes older `runtime-*` folders and keeps the new one and the one before it. `uninstall` removes the job and its file and leaves the folder `~/.token-raporu` with your archive.
 
 ## Commands
 
@@ -142,7 +142,7 @@ Everything lives in `%USERPROFILE%\.token-raporu\`, on macOS in `~/.token-raporu
 - `tokenraporu.cmd` (macOS: `tokenraporu`): the launcher that `install` writes
 - `claude_dir`, `codex_dir` in `ayarlar.json`: where Claude Code and Codex keep their records, if you moved them. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are followed too, and `install` stores their values here, because a scheduled task may not see them. If you move a folder later, change the setting as well; `doctor` reports a difference.
 - `ayarlar.json`: settings. Time zone, staleness threshold (default 15 min), subscriptions (shown next to, never mixed with, API-equivalent cost), notifications, providers on/off, quota queries on/off, backup folder (`backup_dir`; put it on another disk, and write each backslash twice: `"D:\\Backup"`) and how many backups to keep.
-- `fiyat-ek.json`: optional price additions or overrides (dated `from`/`to` entries supported)
+- `fiyat-ek.json`: optional price additions or overrides (dated `from`/`to` entries supported). While it has a mistake, the built-in prices are used alone and `doctor` names the mistake
 
 ## Prices
 

@@ -75,6 +75,16 @@ def _blob(value: object) -> bytes:
     raise WireError(f"not a blob: {type(value).__name__}")
 
 
+def _wal_state(path: Path) -> list[int]:
+    """Size and time of the write-ahead log, empty without one. Antigravity can remove it at any moment; that
+    must not look as if the database itself had vanished."""
+    try:
+        info = path.with_name(path.name + "-wal").stat()
+    except FileNotFoundError:
+        return []
+    return [info.st_size, info.st_mtime_ns]
+
+
 class AntigravityProvider:
     name = NAME
 
@@ -150,18 +160,12 @@ class AntigravityProvider:
 
     @staticmethod
     def _has_wal(path: Path) -> bool:
-        wal = path.with_name(path.name + "-wal")
-        return wal.exists() and wal.stat().st_size > 0
+        return _wal_state(path)[:1] not in ([], [0])
 
     @staticmethod
     def _stamp(path: Path) -> list[int]:
         info = path.stat()
-        stamp = [info.st_size, info.st_mtime_ns]
-        wal = path.with_name(path.name + "-wal")
-        if wal.exists():
-            wal_info = wal.stat()
-            stamp += [wal_info.st_size, wal_info.st_mtime_ns]
-        return stamp
+        return [info.st_size, info.st_mtime_ns, *_wal_state(path)]
 
     def _read(self, conn: sqlite3.Connection, path: Path, result: ScanResult) -> None:
         _guard(conn)

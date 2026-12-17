@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from importlib import resources
 from typing import Any
 
-from tokenraporu import SCHEMA_VERSION, __version__, i18n, quotas, scheduler
+from tokenraporu import SCHEMA_VERSION, __released__, __version__, i18n, quotas, release, scheduler
 from tokenraporu.config import PROVIDER_NAMES, Paths, Settings, atomic_write_text
 from tokenraporu.core import pricing
 from tokenraporu.i18n import tr
@@ -38,6 +38,7 @@ def collect_data(conn: sqlite3.Connection, paths: Paths, settings: Settings) -> 
         "generated": now.isoformat(timespec="seconds"),
         "today": now.date().isoformat(),
         "version": __version__,
+        "release": {"day": __released__, "page": release.PAGE, "old_after_days": release.OLD_AFTER_DAYS},
         "language": i18n.language(),
         "schema": SCHEMA_VERSION,
         "timezone": str(settings.tz) if settings.tz else tr("system"),
@@ -46,6 +47,7 @@ def collect_data(conn: sqlite3.Connection, paths: Paths, settings: Settings) -> 
     data["pricing"] = {
         "version": catalog.version,
         "label": catalog.label,
+        "problem": catalog.problem,
         "entries": [
             {k: e.get(k) for k in ("id", "provider", "models", "input", "output", "cache_read", "cache_write_5m",
                                    "cache_write_1h", "long", "fast", "source", "verified", "confidence", "history")}
@@ -178,8 +180,9 @@ def _quota(conn: sqlite3.Connection) -> dict[str, Any]:
 
 
 REPORTED_COUNTERS = {
-    "claude": ("usage_lines", "records", "duplicate_lines", "bad_lines", "oversized_lines", "synthetic", "zeroed_copies"),
-    "codex": ("records", "repeat_events", "rate_limit_only", "total_gaps", "bad_lines", "oversized_lines"),
+    "claude": ("usage_lines", "records", "duplicate_lines", "bad_lines", "oversized_lines", "broken_tail", "synthetic",
+               "zeroed_copies"),
+    "codex": ("records", "repeat_events", "rate_limit_only", "total_gaps", "bad_lines", "oversized_lines", "broken_tail"),
     "antigravity": ("gen_rows", "step_rows", "records", "bad_records", "table_conflicts", "multi_attempt_rows",
                     "split_generation_steps", "no_timestamp", "wal_snapshots"),
 }  # fmt: skip
@@ -272,6 +275,8 @@ def collect_status(conn: sqlite3.Connection, settings: Settings) -> dict[str, An
         "disabled_providers": sorted(name for name in PROVIDER_NAMES if not settings.provider_enabled(name)),
         # AGY quota is read only when this is on; the tray shows "off" instead of "no data".
         "agy_quota_command": settings.raw.get("agy_quota_command") is True,
+        "claude_quota_command": settings.raw.get("claude_quota_command") is True,
+        "codex_quota_command": settings.raw.get("codex_quota_command") is True,
     }
 
 

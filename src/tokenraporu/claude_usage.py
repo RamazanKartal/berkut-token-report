@@ -250,7 +250,8 @@ def query(home: Path, now: float, timeout: float = TIMEOUT_SECONDS) -> Reading:
         raise ClaudeUsageError(MODEL_CALLED)
     # The debug log names local folders: it exists only while Claude runs. One left by a killed run goes first.
     for leftover in work.glob("*.log"):
-        leftover.unlink()
+        with contextlib.suppress(PermissionError, FileNotFoundError):  # still held: a later run removes it
+            leftover.unlink()
     handle, log_name = tempfile.mkstemp(suffix=".log", dir=work)
     os.close(handle)
     log_file = Path(log_name)

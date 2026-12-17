@@ -3,7 +3,7 @@
 Back to the [README](../README.md).
 
 - **No comparison with provider billing.** Correctness rests on cross-checks within the local records, so no accuracy percentage is claimed.
-- **Agent record formats are not stable contracts** and can change with any release of the tools. `doctor` and the Data Health tab show read errors. The daily shadow check uses the same parser, so it tests incremental reading and cannot notice a changed format.
+- **Agent record formats are not stable contracts** and can change with any release of the tools. `doctor` and the Data Health tab show read errors, and warn when the latest ten or more Claude Code or Codex replies have no usage that can be read. A change that affects only some replies or only some counters, or one in Antigravity, can still go unnoticed. The daily shadow check uses the same parser, so it tests incremental reading and cannot notice a changed format.
 - **Only the records in the Windows user profile are read.** Sessions inside WSL keep theirs in the Linux file system and are not counted. Whether Claude's Cowork keeps usage records of its own is not known; none are read.
 - **The client is not shown.** Desktop, editor and terminal use of one provider is one figure.
 - **A changed Antigravity database is re-read in full.** Conversations with images can hold blobs of tens of MB.

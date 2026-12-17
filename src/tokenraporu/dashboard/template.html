@@ -1434,11 +1434,12 @@ TABFN.saglik = (C, M) => {
     kpi({l: tr('Database size'), v: fBytes(H.db_bytes), x: H.db_bytes == null ? null : tr`${exact(H.db_bytes)} bytes`}),
     kpi({l: tr('Conflicts'), v: H.conflicts == null ? '—' : nf(H.conflicts), s: tr('records that differ between sources')}),
     kpi({l: tr('Price coverage, whole history'), v: fPct(coverage(all)), x: tr`${exact(all.priced)} ÷ ${exact(all.tok)} tokens`, s: tr('verified + estimated')})));
+  const broken = cu => { const a = cnt(cu, 'bad_lines', 'bad_records'), b = cnt(cu, 'broken_tail'); return a == null ? b : a + (b || 0); };
   const exBy = {}; for (const r of H.excluded || []) exBy[r[0]] = (exBy[r[0]] || 0) + (r[2] || 0);
   const prow = X.provs.map(p => { const h = HP[p] || {}, cu = h.cumulative || {}; return [el('span', {class: 'nm'}, sw(provKey(p)), provName(p)), badge(provStatus(p)), fTs(h.last_ok), h.last_event == null ? tr('unknown') : fTs(h.last_event), cntCell(cnt(cu, 'records')),
-    cntCell(cnt(cu, 'duplicate_lines', 'repeat_events')), !Array.isArray(H.excluded) ? cntCell(null) : exBy[p] == null ? '0' : nf(exBy[p]), cntCell(cnt(cu, 'bad_lines', 'bad_records')), cntCell(cnt(h, 'sources')), cntCell(cnt(h, 'sources_gone')), cntCell(cnt(h, 'source_errors')), {t: h.error ? String(h.error) : tr('none'), wrap: true}]; });
+    cntCell(cnt(cu, 'duplicate_lines', 'repeat_events')), !Array.isArray(H.excluded) ? cntCell(null) : exBy[p] == null ? '0' : nf(exBy[p]), cntCell(broken(cu)), cntCell(cnt(h, 'sources')), cntCell(cnt(h, 'sources_gone')), cntCell(cnt(h, 'source_errors')), {t: h.error ? String(h.error) : tr('none'), wrap: true}]; });
   const phead = [tr('Provider'), tr('Status'), tr('Last successful scan'), tr('Last used'), tr('Records read'), tr('Duplicates merged'), tr('Excluded'), tr('Broken records'), tr('Source files'), tr('Sources gone'), tr('Source errors'), tr('Error')];
-  VIS = {name: tr('data-health##file'), head: phead.filter((h, i) => i !== 1), rows: X.provs.map(p => { const h = HP[p] || {}, cu = h.cumulative || {}; return [p, h.last_ok == null ? null : new Date(h.last_ok * 1000).toISOString(), h.last_event == null ? null : new Date(h.last_event * 1000).toISOString(), cnt(cu, 'records'), cnt(cu, 'duplicate_lines', 'repeat_events'), Array.isArray(H.excluded) ? exBy[p] || 0 : null, cnt(cu, 'bad_lines', 'bad_records'), cnt(h, 'sources'), cnt(h, 'sources_gone'), cnt(h, 'source_errors'), h.error || null]; })};
+  VIS = {name: tr('data-health##file'), head: phead.filter((h, i) => i !== 1), rows: X.provs.map(p => { const h = HP[p] || {}, cu = h.cumulative || {}; return [p, h.last_ok == null ? null : new Date(h.last_ok * 1000).toISOString(), h.last_event == null ? null : new Date(h.last_event * 1000).toISOString(), cnt(cu, 'records'), cnt(cu, 'duplicate_lines', 'repeat_events'), Array.isArray(H.excluded) ? exBy[p] || 0 : null, broken(cu), cnt(h, 'sources'), cnt(h, 'sources_gone'), cnt(h, 'source_errors'), h.error || null]; })};
   M.append(card(tr('Provider status'), tr`Out-of-date limit ${H.stale_after_minutes || '—'} min. "—" = the collector did not report that counter (it does not mean 0).`, simpleTable({head: phead, num: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0], rows: prow})));
   const raw = []; for (const p of X.provs) { const h = HP[p] || {}; for (const [grp, o] of [[tr('total (cumulative)'), h.cumulative], [tr('last run (last_run)'), h.last_run]]) for (const k in o || {}) raw.push([provName(p), grp, k, typeof o[k] === 'number' ? nf(o[k], Number.isInteger(o[k]) ? 0 : 2) : String(o[k])]); }
   // trust classes, all-time
@@ -1578,7 +1579,8 @@ function renderStrip(C) {
 }
 function renderHead() {
   if (!X) return;
-  $('release').textContent = X.D.version ? 'v' + X.D.version : '';
+  const rel = X.D.release || {}, relAge = rel.day ? Math.floor((Date.now() - new Date(rel.day + 'T00:00:00')) / 864e5) : 0;
+  $('release').replaceChildren(X.D.version ? 'v' + X.D.version : '', ...(relAge >= rel.old_after_days ? [el('br'), el('a', {href: rel.page, target: '_blank', rel: 'noopener', title: tr`This version is ${nf(relAge)} days old. The program does not look for a newer one by itself.`, text: tr('Look for a newer version')})] : []));
   $('veri-zaman').textContent = tr`Data: ${isFinite(X.gen) ? TSF.format(new Date(X.gen * 1000)) + ' (' + fAgo(nowS() - X.gen) + ')' : String(X.D.generated)} · auto refresh ${auto ? tr('on') : tr('off')}`;
 }
 // The alert region is rebuilt only when what it says changes. Its text holds no "x min ago", so a minute passing is not a change
@@ -1589,6 +1591,7 @@ function renderAlerts() {
   if (loadErr) list.push(['err', '✕', loadErr]);
   if (X) {
     const warn = [];
+    if (X.P.problem) list.push(['', '▲', X.P.problem]);
     for (const p of X.provs) { const st = provStatus(p); if (st.k === 'err') list.push(['err', '✕', st.live]); else if (st.k === 'warn') warn.push(st.live); }
     if (warn.length === 1) list.push(['', '▲', tr`${warn[0]} The latest figures of this provider may be incomplete.`]);
     else if (warn.length) list.push(['', '▲', tr`The data of ${warn.length} providers is out of date; their latest figures may be incomplete. ${warn.join(' ')}`]);

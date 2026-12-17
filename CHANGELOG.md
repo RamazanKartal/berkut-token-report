@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0b2 (2026-12-17)
+
+- A changed record format no longer looks like no use: when ten or more of the latest Claude Code or Codex replies have no usage that can be read, the dashboard, the tray and `doctor` say so.
+- A mistake in the optional price file `fiyat-ek.json`, or a byte order mark at its start, no longer stops the dashboard and the backup. The built-in prices are used meanwhile, and the mistake is named.
+- A record that was cut off at the end of a finished file is reported as broken instead of being left out silently.
+- The tray says "off", not "no data", when the Claude or Codex quota query is switched off and no current reading came another way.
+- An update removes old program copies (`runtime-*`, `install-backup-*`). The copy before the new one is kept, and so is any that a task or a shortcut uses.
+- The dashboard and `doctor` mention it when the installed version is 60 days old or more. The program still opens no connection to look for a newer one.
+- A quota log held by another program no longer stops the Claude quota reading, an Antigravity database is no longer marked as missing when its write-ahead log disappears during a check, and on macOS `doctor` no longer always warns that the backup is on the same disk.
+
 ## 1.0.0b1 (2026-12-17)
 
 First public beta, for Windows 10/11. macOS is experimental; it was tried on one Apple silicon Mac.

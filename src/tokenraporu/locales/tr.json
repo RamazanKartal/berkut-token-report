@@ -433,7 +433,14 @@
   "the last run of the background task was ended by a signal ({0})": "arka plan görevinin son çalışması bir sinyalle sonlandırıldı ({0})",
   "the last run of the background task ended with code {0}": "arka plan görevinin son çalışması {0} koduyla bitti",
   "the last result of the background task could not be read from launchd": "arka plan görevinin son sonucu launchd'den okunamadı",
-  "loaded; state {0}; runs {1}; last exit code {2}": "yüklü; durum {0}; çalışma sayısı {1}; son çıkış kodu {2}"
+  "loaded; state {0}; runs {1}; last exit code {2}": "yüklü; durum {0}; çalışma sayısı {1}; son çıkış kodu {2}",
+  "price entry {0}: the value of {1} cannot be used": "{0} fiyat kaydı: {1} değeri kullanılamıyor",
+  "The install is complete. The full scan left something out; the reason is above and in `doctor`.": "Kurulum tamamlandı. Tam tarama bir şeyi dışarıda bıraktı; nedeni yukarıda ve `doctor` çıktısında.",
+  "{0} is not used, the built-in prices apply until it is corrected: {1}": "{0} kullanılmıyor; düzeltilene kadar yerleşik fiyatlar geçerli: {1}",
+  "at least {0} of the latest replies have no usage that this version can read, so they are not counted; the tool may have changed its record format: install the newest version of this program": "son yanıtların en az {0} tanesinde bu sürümün okuyabildiği bir kullanım kaydı yok, bu yüzden sayılmadılar; araç kayıt biçimini değiştirmiş olabilir: bu programın en yeni sürümünü kurun",
+  "WARNING: old program copies could not be removed: {0}": "UYARI: eski program kopyaları silinemedi: {0}",
+  "Old program [copy|copies] removed: {0}": "Silinen eski program kopyası: {0}",
+  "Version      : {0} days old; look for a newer one: {1}": "Sürüm        : {0} günlük; yenisi için: {1}"
  },
  "page": {
   " (assumed)": " (varsayılan)",
@@ -1136,6 +1143,8 @@
   "{0}: cannot be calculated": "{0}: hesaplanamıyor",
   "{0}: the collector reported no status for this provider.": "{0}: toplayıcı bu sağlayıcı için durum bildirmedi.",
   "{0}{1}%, compared with the previous period{2}": "{0}%{1}, önceki döneme göre{2}",
-  "− Estimated records (cannot be separated in this data file; still in the table)": "− Tahmini kayıtlar (bu veri dosyasında ayrılamaz; tabloda duruyor)"
+  "− Estimated records (cannot be separated in this data file; still in the table)": "− Tahmini kayıtlar (bu veri dosyasında ayrılamaz; tabloda duruyor)",
+  "This version is {0} days old. The program does not look for a newer one by itself.": "Bu sürüm {0} günlük. Program yenisini kendisi aramaz.",
+  "Look for a newer version": "Yeni sürüme bakın"
  }
 }

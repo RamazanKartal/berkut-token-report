@@ -195,7 +195,7 @@ def run_locked(
 
 
 # Provider statistics that count a record left out of the archive because it could not be read.
-SKIPPED_STATS = ("bad_lines", "oversized_lines", "no_timestamp", "bad_records")
+SKIPPED_STATS = ("bad_lines", "oversized_lines", "no_timestamp", "bad_records", "broken_tail")
 
 
 def _run_body(
@@ -231,7 +231,7 @@ def _run_body(
                 outcome in (quotas.FAILED, quotas.WAITING) for outcome in outcomes.values()
             )
     with db.transaction(conn):
-        stats["post"] = _post_process(conn, paths)
+        stats["post"], price_problem = _post_process(conn, paths)
     degraded = any(s.get("file_errors") or s.get("warnings") for s in stats.values())
     # Records a provider read but could not use (broken or over-long lines, no usable time, damaged
     # blobs) are left out of the archive: the run that meets them says so instead of looking complete.
@@ -241,12 +241,18 @@ def _run_body(
             log.warning(
                 tr("%s: %d records could not be read and were not archived (details: sources.stats)"), name, count
             )
-    status = "ok" if not failed and not degraded and not any(skipped.values()) else "partial"
+    if price_problem:
+        log.warning(price_problem)
+        # For shadow._skipped_only: nothing is wrong with the records of such a run.
+        stats["post"]["price_file_only"] = int(not failed)
+    complete = not failed and not degraded and not any(skipped.values()) and not price_problem
+    status = "ok" if complete else "partial"
+    notes = [text for text in (", ".join(failed), price_problem) if text]
     duration_ms = int((time.perf_counter() - clock) * 1000)
     with db.transaction(conn):
         conn.execute(
             "UPDATE runs SET finished=?, status=?, duration_ms=?, stats=?, error=? WHERE id=?",
-            (time.time(), status, duration_ms, json.dumps(stats), ", ".join(failed) or None, run_id),
+            (time.time(), status, duration_ms, json.dumps(stats), "; ".join(notes) or None, run_id),
         )
         conn.execute("DELETE FROM runs WHERE id < ?", (run_id - 5000,))
     log.info(tr("run %s [%s]: %s, %d ms, %s"), run_id, paths.home, status, duration_ms, json.dumps(stats))
@@ -319,6 +325,7 @@ def _collect_provider(
     }
     gone_sources = {row["id"] for path, row in known.items() if path not in found_paths and path not in unseen}
     vanished: set[str] = set()
+    unread: list[float] = []
     pending: list[tuple[Path, ScanResult]] = []
     errors: list[tuple[Path, str]] = []
 
@@ -385,6 +392,7 @@ def _collect_provider(
                 totals["files_unchanged"] += 1
                 continue
             totals["files_scanned"] += 1
+            unread.extend(result.extra.get("unread", []))
             if relabel_sources is not None and row is not None:
                 relabel_sources.add(row["id"])
             if full:
@@ -418,6 +426,11 @@ def _collect_provider(
             totals["records_paired_later"] += deduplication.drop_paired_records(conn)
             totals.update(deduplication.resolve_codex_forks(conn))
         last_event = conn.execute("SELECT MAX(ts) FROM events WHERE provider=?", (provider.name,)).fetchone()[0]
+        # A record dated in the future (a wrong clock) must not hide what comes after it.
+        counted = conn.execute(
+            "SELECT MAX(ts) FROM events WHERE provider=? AND ts<=?", (provider.name, now + 300)
+        ).fetchone()[0]
+        unread_count = _unread_replies(conn, provider.name, unread, full, counted or 0.0)
         # A run with unreadable files, or a source folder that suddenly looks empty, is degraded:
         # it reports an error and does not count as a successful read of this provider.
         warning = None
@@ -451,6 +464,11 @@ def _collect_provider(
             )
         elif not found and any(row["missing_since"] is None for row in known.values()):
             warning = tr("the source folder is empty; the history in the archive is kept")
+        elif unread_count >= UNREAD_LIMIT:
+            warning = tr(
+                "at least {0} of the latest replies have no usage that this version can read, so they are not counted; the tool may have changed its record format: install the newest version of this program",
+                min(unread_count, UNREAD_KEPT),
+            )
         if warning:
             totals["warnings"] += 1
         conn.execute(
@@ -502,7 +520,8 @@ def _store_batch(
             # An appended file adds to what earlier scans of the same file counted.
             previous = conn.execute("SELECT stats FROM sources WHERE path=?", (str(path),)).fetchone()
             for key, value in (json.loads(previous[0]) if previous and previous[0] else {}).items():
-                if not key.startswith("scan:"):
+                # A broken end of file is a state, not a count: this scan has just judged it again.
+                if not key.startswith("scan:") and key != "broken_tail":
                     file_totals[key] = file_totals.get(key, 0) + value
         file_stats = json.dumps(file_totals)
         conn.execute(
@@ -589,9 +608,32 @@ def _store_batch(
         )
 
 
-def _post_process(conn: sqlite3.Connection, paths: Paths) -> dict[str, int]:
+def _post_process(conn: sqlite3.Connection, paths: Paths) -> tuple[dict[str, int], str | None]:
     catalog = pricing.Catalog.load(paths.pricing_override)
-    return {"priced": pricing.apply(conn, catalog)}
+    return {"priced": pricing.apply(conn, catalog)}, catalog.problem
+
+
+# So many replies in a row without readable usage are no accident (an interrupted reply has none either).
+UNREAD_LIMIT = 10
+UNREAD_KEPT = 100
+# A session imported from elsewhere writes thousands of old replies within a second (seen in Codex). Real
+# replies take time, so at most one is counted in this many seconds.
+UNREAD_SECONDS = 10
+UNREAD_DAYS = 14  # older replies say nothing about the format of today
+
+
+def _unread_replies(conn: sqlite3.Connection, name: str, found: list[float], full: bool, last_event: float) -> int:
+    """How many replies newer than the last counted usage had no usage this version can read.
+
+    A tool that renames its usage fields would otherwise look like a tool nobody uses. The times are kept
+    between runs, because a run every few minutes sees only a few replies; usage that can be read clears them."""
+    key = f"unread:{name}"
+    if not full:  # a full run has just read every file again
+        found = [*json.loads(db.meta_get(conn, key) or "[]"), *found]
+    since = max(last_event, time.time() - UNREAD_DAYS * 86400)
+    newer = sorted({int(ts // UNREAD_SECONDS): ts for ts in found if ts > since}.values())
+    db.meta_set(conn, key, json.dumps(newer[-UNREAD_KEPT:]))
+    return len(newer)
 
 
 def _readable_dir(path: Path) -> bool:

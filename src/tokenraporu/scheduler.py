@@ -566,10 +566,85 @@ def install(paths: Paths, *, tray: bool, shortcut: bool) -> int:
                     file=sys.stderr,
                 )
                 code = code or collector.EXIT_PARTIAL
+            remove_old_runtimes(paths, python)  # last: a tray of the version before has closed by now
             return code
     except (RuntimeError, OSError, subprocess.SubprocessError, ValueError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
+
+
+def _full_scan_note(code: int) -> str:
+    from tokenraporu import collector
+
+    if code == collector.EXIT_PARTIAL:
+        return tr("The install is complete. The full scan left something out; the reason is above and in `doctor`.")
+    return tr("The install is complete, but the full scan failed. Run collect --full again.")
+
+
+def _running(runtime: Path) -> bool:
+    """Whether a program still runs from this runtime. Windows refuses to open such a file for writing (it
+    would let the folder be renamed); elsewhere a running program survives the removal of its files."""
+    if sys.platform != "win32":
+        return False
+    for exe in (runtime / "Scripts").glob("*.exe"):
+        try:
+            exe.open("r+b").close()
+        except OSError:
+            return True
+    return False
+
+
+def _in_use_text(paths: Paths) -> str:
+    """What starts the program by itself or on a click, as text that names the runtime it uses."""
+    if sys.platform == "darwin":
+        from tokenraporu import launchd
+
+        return launchd.plist_path().read_text(encoding="utf-8")
+    texts = list(_task_snapshot().values())
+    launcher = paths.home / LAUNCHER
+    if launcher.exists():
+        texts.append(launcher.read_text(encoding="utf-8"))
+    for folder, name in (("Startup", STARTUP_SHORTCUT), ("Desktop", SHORTCUT)):
+        root = _folder(folder)
+        if root is None:  # a shortcut that cannot be read may still use an old copy
+            raise RuntimeError(tr("{0} folder not found", folder))
+        if (root / name).exists():
+            data = (root / name).read_bytes()  # a shortcut holds its target in one or both of these encodings
+            texts += [
+                data.decode("latin-1"),
+                data.decode("utf-16-le", "ignore"),
+                data[1:].decode("utf-16-le", "ignore"),
+            ]
+    return "\n".join(texts)
+
+
+def remove_old_runtimes(paths: Paths, python: Path) -> None:
+    """After an update: keep the new runtime, the one before it, and any that a task or a shortcut names or
+    that is running. Called under the install lock, so no runtime is being built. Never stops an install."""
+    current = python.parent.parent
+    try:
+        used = _in_use_text(paths)
+        runtimes = sorted(p for p in paths.home.glob("runtime-*") if re.fullmatch(r"runtime-\d{8}-\d{6}", p.name))
+        done = [p for p in runtimes if p != current and (p / "TAMAM").exists()]
+        old = [p for p in runtimes if p != current and p not in done[-1:] and p.name not in used and not _running(p)]
+        saved = [p for p in paths.home.glob("install-backup-*") if re.fullmatch(r"install-backup-\d+", p.name)]
+        old += sorted(saved, key=lambda p: int(p.name.rpartition("-")[2]))[:-1]
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        print(tr("WARNING: old program copies could not be removed: {0}", exc), file=sys.stderr)
+        return
+    removed = 0
+    for folder in old:
+        if folder.is_symlink() or folder.is_junction():
+            continue
+        try:
+            (folder / "TAMAM").unlink(missing_ok=True)  # first: a half-removed copy must not pass for a whole one
+            shutil.rmtree(folder)
+        except OSError as exc:  # the others still go; the next update tries this one again
+            print(tr("WARNING: old program copies could not be removed: {0}", exc), file=sys.stderr)
+        else:
+            removed += folder.name.startswith("runtime-")
+    if removed:
+        print(tr("Old program [copy|copies] removed: {0}", removed))
 
 
 def refresh_files(paths: Paths, python: Path) -> None:
@@ -622,7 +697,7 @@ def full_scan(paths: Paths, python: Path) -> int:
         check=False,
     )
     if result.returncode:
-        print(tr("The install is complete, but the full scan failed. Run collect --full again."), file=sys.stderr)
+        print(_full_scan_note(result.returncode), file=sys.stderr)
     return result.returncode
 
 

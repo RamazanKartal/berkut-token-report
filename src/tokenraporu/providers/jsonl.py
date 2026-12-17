@@ -15,7 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
@@ -91,20 +91,26 @@ def bounded_lines(handle: IO[bytes]) -> Iterator[tuple[bytes | None, int, bool]]
 STABLE_SECONDS = 3600  # a file untouched this long is finished: a last line without newline is complete
 
 
-def read_complete_lines(path: Path, start: int, *, final: bool = False) -> Iterator[tuple[bytes | None, int]]:
+def read_complete_lines(
+    path: Path, start: int, *, final: bool = False, on_broken_tail: Callable[[bytes], None] | None = None
+) -> Iterator[tuple[bytes | None, int]]:
     """Yield (line without newline, offset after it) for every newline-terminated line.
 
     An over-long line is yielded as None (skipped unread; the caller counts it). A last line without
     a newline is left for the next scan while the file may still grow. When `final` is set (the file
     has not changed for STABLE_SECONDS), such a line is accepted if it is complete JSON, so a record
-    that is never followed by a newline is not lost when the source file later expires."""
+    that is never followed by a newline is not lost when the source file later expires. One that is cut off
+    goes to `on_broken_tail` instead, so the caller can report it."""
     with path.open("rb") as handle:
         handle.seek(start)
         position = start
         for raw, length, terminated in bounded_lines(handle):
             if not terminated:
-                if final and raw is not None and _is_json(raw):
-                    yield raw, position + length
+                if final and raw is not None:
+                    if _is_json(raw):
+                        yield raw, position + length
+                    elif on_broken_tail:
+                        on_broken_tail(raw)
                 return
             position += length
             yield (None if raw is None else raw[:-1]), position

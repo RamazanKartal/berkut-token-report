@@ -264,9 +264,11 @@ def _skipped_only(db_path: Path) -> int | None:
         row = conn.execute("SELECT error, stats FROM runs ORDER BY id DESC LIMIT 1").fetchone()
     finally:
         conn.close()
-    if row is None or row[0]:
-        return None  # no run recorded, or a provider failed
+    if row is None:
+        return None  # no run recorded
     stats = json.loads(row[1] or "{}")
+    if row[0] and not stats.get("post", {}).get("price_file_only"):
+        return None  # a provider failed
     per_provider = [s for s in stats.values() if isinstance(s, dict)]
     if any(s.get("file_errors") or s.get("warnings") for s in per_provider):
         return None
@@ -274,8 +276,9 @@ def _skipped_only(db_path: Path) -> int | None:
 
 
 def _clean(code: int, skipped: int | None) -> bool:
-    """A run that read everything it could: OK, or partial only because some records were unusable."""
-    return code == collector.EXIT_OK or (code == collector.EXIT_PARTIAL and skipped is not None and skipped > 0)
+    """A run that read everything it could: OK, or partial only because some records or the
+    user's price file were unusable."""
+    return code == collector.EXIT_OK or (code == collector.EXIT_PARTIAL and skipped is not None)
 
 
 def new_result_path(paths: Paths, date: str) -> Path:

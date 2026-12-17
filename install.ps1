@@ -15,7 +15,7 @@
 param(
     [switch]$NoTray,   # leave out the tray icon
     [switch]$NoOpen,   # do not open the dashboard at the end
-    [string]$Archive = 'https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b1.zip'
+    [string]$Archive = 'https://github.com/RamazanKartal/berkut-token-report/archive/refs/tags/v1.0.0b2.zip'
 )
 
 function Install-BerkutTokenReport([bool]$Tray, [bool]$Open, [string]$Archive, [string]$Here) {
