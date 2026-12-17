@@ -6,7 +6,7 @@
 
 **English** · [Türkçe](README.tr.md)
 
-Keeps the token history of your AI coding agents after the tools delete it. It reads the records that **Claude Code**, **OpenAI Codex** and **Google Antigravity** already keep on your PC, stores the counters in a local archive, and shows them in an offline dashboard.
+A permanent token history for your AI coding agents. Claude Code deletes its records after 30 days by default; the counts taken from them stay. The program reads the records that **Claude Code**, **OpenAI Codex** and **Google Antigravity** already keep on your PC, stores the counters in a local archive, and shows them in an offline dashboard.
 
 Coding sessions in the desktop apps, the editors and the Windows terminal are counted together for each provider. Ordinary chats in ChatGPT, Claude or Gemini, cloud sessions and sessions inside WSL are not counted.
 

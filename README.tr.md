@@ -4,7 +4,7 @@
 
 [English](README.md) · **Türkçe**
 
-Yapay zekâ kodlama araçlarınızın token geçmişini, araçlar sildikten sonra da saklar. **Claude Code**, **OpenAI Codex** ve **Google Antigravity** araçlarının bilgisayarınızda zaten tuttuğu kayıtları okur, sayaçları yerel bir arşive yazar ve çevrimdışı bir panelde gösterir.
+Yapay zekâ kodlama araçlarınızın token geçmişini kalıcı olarak saklar. Claude Code, kayıtlarını varsayılan olarak 30 gün sonra siler; onlardan alınan sayılar kalır. Program, **Claude Code**, **OpenAI Codex** ve **Google Antigravity** araçlarının bilgisayarınızda zaten tuttuğu kayıtları okur, sayaçları yerel bir arşive yazar ve çevrimdışı bir panelde gösterir.
 
 Masaüstü uygulamalarındaki, kod düzenleyicilerdeki ve Windows terminalindeki kodlama oturumları her sağlayıcı için birlikte sayılır. ChatGPT, Claude ve Gemini'deki normal sohbetler, bulut oturumları ve WSL içindeki oturumlar sayılmaz.
 
