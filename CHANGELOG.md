@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0b4 (2026-12-30)
+
+- The weekly Claude quota is shown again when its reset falls in the next year. Claude Code then writes the year in the reset time ("resets Jan 4, 2027, 7pm"), which was not read, so the weekly window stayed empty.
+- On Windows the log `logs/collector.log` is written again after it reaches 1 MB. The tray held the file open, so it could not be rotated and no line was written. It is now open only while a line is written.
+
 ## 1.0.0b3 (2026-12-17)
 
 - Every folder, command, task and file now has an English name, in every language. The data folder is `.berkut-token-report` in your user folder, and the command is `berkut-token-report.cmd` (macOS: `berkut-token-report`).

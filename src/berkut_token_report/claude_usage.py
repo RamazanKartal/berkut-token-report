@@ -35,7 +35,7 @@ _WINDOW = re.compile(
     r"^(Current session|Current week(?: \(all models\))?): (\d{1,3}(?:\.\d+)?)% (used|left)\b(.*)$", re.I | re.M
 )
 _RESET = re.compile(
-    r"Resets?\s+(?:(\w{3})\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*\(([^)]+)\)",
+    r"Resets?\s+(?:(\w{3})\s+(\d{1,2}),?\s+(?:(\d{4}),?\s+)?(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*\(([^)]+)\)",
     re.I,
 )
 _MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
@@ -99,7 +99,7 @@ def _reset_time(text: str, now: float) -> float | None:
     match = _RESET.search(text)
     if match is None:
         return None
-    month, day, hours, minutes, period, zone = match.groups()
+    month, day, year, hours, minutes, period, zone = match.groups()
     try:
         local = datetime.fromtimestamp(now, ZoneInfo(zone))
         hour = int(hours)
@@ -109,8 +109,8 @@ def _reset_time(text: str, now: float) -> float | None:
             hour = hour % 12 + (12 if period.lower() == "pm" else 0)
         reset = local.replace(hour=hour, minute=int(minutes or 0), second=0, microsecond=0)
         if month and day:
-            reset = reset.replace(month=_MONTHS.index(month.lower()) + 1, day=int(day))
-            if reset < local and local.month == 12 and reset.month == 1:
+            reset = reset.replace(year=int(year or reset.year), month=_MONTHS.index(month.lower()) + 1, day=int(day))
+            if not year and reset < local and local.month == 12 and reset.month == 1:
                 reset = reset.replace(year=reset.year + 1)
         elif reset < local:
             reset += timedelta(days=1)

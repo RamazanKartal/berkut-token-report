@@ -12,6 +12,7 @@ Guarantees:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import pickle
@@ -101,10 +102,27 @@ def providers_for(settings: Settings, paths: Paths) -> list[Provider]:
     return [p for p in available if settings.provider_enabled(p.name)]
 
 
+class SharedLog(RotatingFileHandler):
+    """The tray, the scheduled collector and a command each write this file. Windows does not rename a file
+    that another process holds open, so the file is open only while a record is written, and a rotation
+    that another process blocks at that moment is left to the next record."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            super().emit(record)
+        finally:
+            self.close()
+
+    def doRollover(self) -> None:  # noqa: N802 (the name logging calls)
+        # Held by another process this moment: the record goes into the current file, and the next one tries again.
+        with contextlib.suppress(PermissionError):
+            super().doRollover()
+
+
 def setup_logging(paths: Paths) -> None:
     if log.handlers:
         return
-    handler = RotatingFileHandler(paths.logs / "collector.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    handler = SharedLog(paths.logs / "collector.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8", delay=True)
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     log.addHandler(handler)
     log.setLevel(logging.INFO)

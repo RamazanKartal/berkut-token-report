@@ -64,6 +64,13 @@ def test_only_the_two_account_windows_are_read() -> None:
         ("2026-12-15T17:16:00", "resets Dec 20, 11pm", "2026-12-20T23:00:00"),
         ("2026-12-15T17:16:00", "resets Dec 20 at 12am", "2026-12-20T00:00:00"),
         ("2026-12-31T21:00:00", "resets Jan 1, 12:30am", "2027-01-01T00:30:00"),
+        (
+            "2026-12-30T16:10:00",
+            "resets Jan 4, 2027, 7pm",
+            "2027-01-04T19:00:00",
+        ),  # the year is written across a new year
+        ("2026-12-30T16:10:00", "resets Jan 4, 2027 at 7pm", "2027-01-04T19:00:00"),
+        ("2026-12-30T16:10:00", "resets Jan 4, 2026, 7pm", None),  # in the past
         ("2026-12-15T17:16:00", "resets Feb 31, 1am", None),
         ("2026-12-15T17:16:00", "resets Dec 30, 1am", None),  # further away than any window lasts
         ("2026-12-15T17:16:00", "resets soon", None),
